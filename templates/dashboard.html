@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANNĀ v11.1 | Food Waste Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   CSS VARIABLES & RESET
+═══════════════════════════════════════════════════════════════ */
+:root {
+  --topbar-height: 60px;
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 64px;
+
+  /* Brand */
+  --brand-primary: #10b981;
+  --brand-primary-dark: #059669;
+  --brand-primary-light: #6ee7b7;
+  --brand-accent: #f59e0b;
+  --brand-accent2: #818cf8;
+
+  /* Backgrounds */
+  --bg-page: #0b0f1a;
+  --bg-card: #111827;
+  --bg-card2: #18202f;
+  --bg-elevated: #1f2a3c;
+
+  /* Borders */
+  --border-light: rgba(255,255,255,0.06);
+  --border-medium: rgba(255,255,255,0.12);
+  --border-accent: rgba(16,185,129,0.25);
+
+  /* Text */
+  --text-primary: #f0f4fc;
+  --text-secondary: #94a3b8;
+  --text-muted: #475569;
+
+  /* Status */
+  --status-red: #ef4444;
+  --status-red-bg: rgba(239,68,68,0.1);
+  --status-amber: #f59e0b;
+  --status-amber-bg: rgba(245,158,11,0.1);
+  --status-green: #10b981;
+  --status-green-bg: rgba(16,185,129,0.1);
+  --status-blue: #60a5fa;
+  --status-blue-bg: rgba(96,165,250,0.1);
+
+  /* Misc */
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.35);
+  --shadow-md: 0 4px 20px rgba(0,0,0,0.45);
+  --shadow-lg: 0 10px 40px rgba(0,0,0,0.55);
+  --transition-fast: 120ms ease;
+  --transition-normal: 220ms ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg-page); color: var(--text-primary); overflow: hidden; }
+button { font-family: inherit; cursor: pointer; }
+input, select, textarea { font-family: inherit; }
+a { color: var(--brand-primary); text-decoration: none; }
+scrollbar-width: thin; scrollbar-color: var(--border-medium) transparent;
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-thumb { background: var(--border-medium); border-radius: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ═══════════════════════════════════════════════════════════════
+   LAYOUT SHELL
+═══════════════════════════════════════════════════════════════ */
+.app-shell { display: flex; height: 100vh; overflow: hidden; }
+
+/* ═══════════════════════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════════════════════ */
+.sidebar {
+  width: var(--sidebar-width);
+  height: 100vh;
+  background: var(--bg-card);
+  border-right: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: width 0.28s cubic-bezier(0.4,0,0.2,1);
+  overflow: hidden;
+  position: relative;
+  z-index: 100;
+}
+.sidebar.collapsed { width: var(--sidebar-collapsed); }
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px;
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.brand-logo {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent2));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+  box-shadow: 0 0 12px rgba(16,185,129,0.4);
+}
+.brand-text { font-size: 17px; font-weight: 700; color: var(--text-primary); white-space: nowrap; letter-spacing: 1px; }
+.brand-version { font-size: 10px; font-weight: 500; color: var(--brand-primary); background: var(--status-green-bg); padding: 2px 6px; border-radius: 20px; white-space: nowrap; border: 1px solid var(--border-accent); }
+
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 10px 8px; list-style: none; }
+.nav-section-label {
+  font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--text-muted); padding: 14px 10px 6px;
+  white-space: nowrap; overflow: hidden;
+}
+.sidebar.collapsed .nav-section-label { opacity: 0; }
+.nav-divider { height: 1px; background: var(--border-light); margin: 8px 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: all var(--transition-fast);
+  position: relative; overflow: hidden;
+  white-space: nowrap;
+}
+.nav-item:hover { background: var(--bg-elevated); }
+.nav-item.active { background: var(--status-green-bg); color: var(--brand-primary); }
+.nav-item.active::before {
+  content: ''; position: absolute; left: 0; top: 20%; bottom: 20%;
+  width: 3px; background: var(--brand-primary); border-radius: 0 3px 3px 0;
+}
+.nav-icon { font-size: 16px; flex-shrink: 0; width: 20px; text-align: center; }
+.nav-label { font-size: 13px; font-weight: 500; color: inherit; flex: 1; }
+.nav-item.active .nav-label { color: var(--brand-primary); }
+.nav-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 6px;
+  border-radius: 10px; background: var(--status-red); color: #fff;
+  flex-shrink: 0;
+}
+.nav-badge.green { background: var(--status-green); }
+
+.sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+.sidebar-user {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px; border-radius: var(--radius-sm);
+  cursor: pointer; overflow: hidden;
+  transition: background var(--transition-fast);
+}
+.sidebar-user:hover { background: var(--bg-elevated); }
+.user-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.user-info { flex: 1; min-width: 0; overflow: hidden; }
+.user-name { display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { display: block; font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ═══════════════════════════════════════════════════════════════
+   MAIN WRAPPER
+═══════════════════════════════════════════════════════════════ */
+.main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+/* ═══════════════════════════════════════════════════════════════
+   TOPBAR
+═══════════════════════════════════════════════════════════════ */
+.topbar {
+  height: var(--topbar-height);
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-light);
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 20px;
+  flex-shrink: 0;
+  position: relative; z-index: 90;
+}
+.topbar-toggle {
+  width: 36px; height: 36px; background: none; border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px;
+  flex-shrink: 0; transition: all var(--transition-fast);
+}
+.topbar-toggle:hover { border-color: var(--brand-primary); background: var(--status-green-bg); }
+.topbar-toggle span { display: block; width: 16px; height: 1.5px; background: var(--text-secondary); border-radius: 2px; transition: all var(--transition-normal); }
+
+.topbar-title { flex: 1; min-width: 0; }
+.topbar-title h1 { font-size: 16px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-subtitle { font-size: 11px; color: var(--text-muted); }
+
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.data-source-pill {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 500;
+  background: var(--status-green-bg); color: var(--brand-primary);
+  border: 1px solid var(--border-accent); white-space: nowrap;
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.data-source-pill:hover { background: rgba(16,185,129,0.2); }
+.ds-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-primary); animation: pulse-live 2s ease infinite; }
+
+.topbar-icon-btn {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  background: none; border: 1px solid var(--border-light);
+  font-size: 15px; color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition-fast); position: relative; flex-shrink: 0;
+}
+.topbar-icon-btn:hover { background: var(--bg-elevated); border-color: var(--brand-primary); color: var(--brand-primary); }
+
+.topbar-upload-btn {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  background: none; border: 1px solid var(--border-light);
+  font-size: 15px; color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition-fast); position: relative;
+  cursor: pointer; flex-shrink: 0;
+}
+.topbar-upload-btn:hover { background: var(--bg-elevated); border-color: var(--brand-primary); color: var(--brand-primary); }
+.topbar-upload-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+.notif-btn-wrap { position: relative; flex-shrink: 0; }
+.topbar-alert-badge {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  background: none; border: 1px solid var(--border-light);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all var(--transition-fast); position: relative;
+  font-size: 15px; color: var(--text-secondary);
+}
+.topbar-alert-badge:hover { background: var(--bg-elevated); border-color: var(--brand-accent); color: var(--brand-accent); }
+.badge-count {
+  position: absolute; top: -4px; right: -4px;
+  min-width: 16px; height: 16px; background: var(--status-red);
+  color: #fff; font-size: 9px; font-weight: 700;
+  border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  padding: 0 4px; border: 1.5px solid var(--bg-card);
+}
+.badge-count.hidden { display: none; }
+
+/* Profile button */
+.topbar-profile-btn {
+  position: relative; flex-shrink: 0;
+}
+.profile-avatar-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent2));
+  border: 2px solid var(--border-accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.profile-avatar-btn:hover { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(16,185,129,0.2); }
+.profile-online-dot {
+  position: absolute; bottom: 1px; right: 1px;
+  width: 8px; height: 8px; background: var(--status-green);
+  border-radius: 50%; border: 1.5px solid var(--bg-card);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PROFILE DROPDOWN
+═══════════════════════════════════════════════════════════════ */
+.profile-dropdown {
+  position: absolute; top: calc(100% + 10px); right: 0;
+  width: 280px; background: var(--bg-card2);
+  border: 1px solid var(--border-medium); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg); z-index: 500;
+  opacity: 0; pointer-events: none; transform: translateY(-8px) scale(0.96);
+  transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  overflow: hidden;
+}
+.profile-dropdown.open { opacity: 1; pointer-events: all; transform: translateY(0) scale(1); }
+
+.profile-drop-header {
+  padding: 16px 16px 12px;
+  background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(129,140,248,0.05));
+  border-bottom: 1px solid var(--border-light);
+  display: flex; align-items: center; gap: 12px;
+}
+.profile-drop-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; font-weight: 700; color: #fff; flex-shrink: 0;
+  box-shadow: 0 0 16px rgba(16,185,129,0.3);
+}
+.profile-drop-info { flex: 1; min-width: 0; }
+.profile-drop-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.profile-drop-email { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-drop-plan {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 600; padding: 2px 8px;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent2));
+  color: #fff; border-radius: 20px; margin-top: 4px;
+}
+
+.profile-drop-stats {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  padding: 10px 12px; border-bottom: 1px solid var(--border-light); gap: 4px;
+}
+.pds { text-align: center; padding: 6px; border-radius: var(--radius-sm); background: var(--bg-elevated); }
+.pds-val { font-size: 15px; font-weight: 700; color: var(--brand-primary); font-family: 'DM Mono', monospace; }
+.pds-label { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 1px; }
+
+.profile-drop-menu { padding: 6px; }
+.pdm-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: background var(--transition-fast);
+  font-size: 13px; color: var(--text-secondary);
+}
+.pdm-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.pdm-item.danger:hover { background: var(--status-red-bg); color: var(--status-red); }
+.pdm-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.pdm-label { flex: 1; }
+.pdm-badge { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 10px; background: var(--status-green-bg); color: var(--brand-primary); }
+.pdm-divider { height: 1px; background: var(--border-light); margin: 4px 0; }
+
+/* Theme toggle in dropdown */
+.pdm-theme-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.toggle-switch { width: 32px; height: 18px; background: var(--border-medium); border-radius: 9px; position: relative; transition: background 0.2s; cursor: pointer; }
+.toggle-switch.on { background: var(--brand-primary); }
+.toggle-switch::after { content: ''; position: absolute; width: 12px; height: 12px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: transform 0.2s; }
+.toggle-switch.on::after { transform: translateX(14px); }
+
+/* ═══════════════════════════════════════════════════════════════
+   NOTIFICATION PANEL
+═══════════════════════════════════════════════════════════════ */
+.notif-overlay { position: fixed; inset: 0; z-index: 400; background: transparent; display: none; }
+.notif-overlay.open { display: block; }
+.notif-panel {
+  position: fixed; top: calc(var(--topbar-height) + 8px); right: 16px;
+  width: 380px; max-height: calc(100vh - var(--topbar-height) - 24px);
+  background: var(--bg-card2); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg), 0 0 0 1px var(--border-medium);
+  display: flex; flex-direction: column; z-index: 450;
+  transform: translateY(-10px) scale(0.97); opacity: 0; pointer-events: none;
+  transition: transform .22s cubic-bezier(.34,1.56,.64,1), opacity .18s ease;
+}
+.notif-panel.open { transform: translateY(0) scale(1); opacity: 1; pointer-events: all; }
+.notif-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px 10px; border-bottom: 1px solid var(--border-light); flex-shrink: 0;
+}
+.notif-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.notif-total-badge {
+  background: var(--status-red); color: #fff; font-size: 10px; font-weight: 700;
+  min-width: 18px; height: 18px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0 5px;
+}
+.notif-total-badge.zero { background: var(--status-green); }
+.notif-act-btn {
+  background: none; border: 1px solid var(--border-light); color: var(--text-secondary);
+  font-size: 10px; font-weight: 500; padding: 3px 8px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: all var(--transition-fast); font-family: inherit;
+}
+.notif-act-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.notif-act-btn.danger:hover { background: var(--status-red-bg); color: var(--status-red); }
+
+.notif-filters {
+  display: flex; gap: 4px; padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--border-light); flex-shrink: 0; overflow-x: auto;
+}
+.notif-filter-btn {
+  background: none; border: none; font-size: 11px; font-weight: 500;
+  color: var(--text-muted); padding: 3px 8px; border-radius: 20px;
+  cursor: pointer; transition: all var(--transition-fast); white-space: nowrap; font-family: inherit;
+  display: flex; align-items: center; gap: 4px;
+}
+.notif-filter-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.notif-filter-btn.active { background: var(--brand-primary); color: #fff; }
+.notif-fc { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 8px; line-height: 1.4; background: rgba(255,255,255,.25); }
+.notif-filter-btn:not(.active) .notif-fc { background: var(--bg-elevated); color: var(--text-secondary); }
+
+.notif-list { flex: 1; overflow-y: auto; padding: 4px 0; }
+.notif-section-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px; color: var(--text-muted); padding: 6px 16px 4px; }
+.notif-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 16px; cursor: pointer; transition: background var(--transition-fast);
+  border-left: 3px solid transparent; position: relative;
+}
+.notif-item:hover { background: var(--bg-elevated); }
+.notif-item.unread { background: rgba(16,185,129,.03); }
+.notif-item.type-critical { border-left-color: var(--status-red); }
+.notif-item.type-warning { border-left-color: var(--status-amber); }
+.notif-item.type-info { border-left-color: var(--status-blue); }
+.notif-item.type-success { border-left-color: var(--status-green); }
+.notif-icon-wrap { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+.notif-item.type-critical .notif-icon-wrap { background: var(--status-red-bg); }
+.notif-item.type-warning .notif-icon-wrap { background: var(--status-amber-bg); }
+.notif-item.type-info .notif-icon-wrap { background: var(--status-blue-bg); }
+.notif-item.type-success .notif-icon-wrap { background: var(--status-green-bg); }
+.notif-body { flex: 1; min-width: 0; }
+.notif-item-title { font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 20px; }
+.notif-item-text { font-size: 11px; color: var(--text-secondary); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.notif-item-time { font-size: 10px; color: var(--text-muted); margin-top: 3px; }
+.notif-unread-dot { width: 6px; height: 6px; background: var(--brand-primary); border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.notif-item:not(.unread) .notif-unread-dot { opacity: 0; }
+.notif-dismiss {
+  position: absolute; top: 7px; right: 8px; width: 18px; height: 18px;
+  border: none; background: none; color: var(--text-muted); font-size: 11px;
+  cursor: pointer; border-radius: 3px; opacity: 0; transition: opacity var(--transition-fast);
+  display: flex; align-items: center; justify-content: center;
+}
+.notif-item:hover .notif-dismiss { opacity: 1; }
+.notif-dismiss:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.notif-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 36px 20px; gap: 8px; color: var(--text-muted); text-align: center; }
+.notif-empty-icon { font-size: 32px; opacity: .4; }
+.notif-empty-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.notif-empty-sub { font-size: 11px; line-height: 1.6; }
+.notif-footer {
+  padding: 8px 16px; border-top: 1px solid var(--border-light);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.notif-footer-status { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+.notif-live-dot { width: 6px; height: 6px; background: var(--status-green); border-radius: 50%; animation: pulse-live 2s ease infinite; }
+@keyframes pulse-live { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.75)} }
+.notif-go-link { background: none; border: none; font-size: 12px; color: var(--brand-primary); font-weight: 500; cursor: pointer; font-family: inherit; }
+.notif-go-link:hover { text-decoration: underline; }
+@keyframes bell-ring {0%,100%{transform:rotate(0)}10%{transform:rotate(-18deg)}20%{transform:rotate(16deg)}30%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}50%{transform:rotate(0)}}
+.topbar-alert-badge.has-critical .badge-icon { animation: bell-ring 1.4s ease infinite; display: inline-block; }
+
+/* ═══════════════════════════════════════════════════════════════
+   CONTENT AREA
+═══════════════════════════════════════════════════════════════ */
+.content { flex: 1; overflow-y: auto; padding: 24px; background: var(--bg-page); }
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE COMPONENTS
+═══════════════════════════════════════════════════════════════ */
+.page { display: none; }
+.page.active { display: block; animation: fadeInUp 0.3s ease; }
+@keyframes fadeInUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+.page-header { margin-bottom: 24px; }
+.page-header h2 { font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+.page-header p { font-size: 13px; color: var(--text-muted); }
+
+/* KPI Grid */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.kpi-card {
+  background: var(--bg-card); border: 1px solid var(--border-light);
+  border-radius: var(--radius-md); padding: 18px 20px;
+  transition: all var(--transition-normal); position: relative; overflow: hidden;
+  cursor: default;
+}
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--kpi-color, var(--brand-primary)), transparent);
+}
+.kpi-card:hover { border-color: var(--border-accent); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.kpi-icon { font-size: 22px; margin-bottom: 10px; opacity: 0.85; }
+.kpi-value { font-size: 26px; font-weight: 700; color: var(--text-primary); font-family: 'DM Mono', monospace; line-height: 1.1; }
+.kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi-delta { font-size: 11px; font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+.kpi-delta.up { color: var(--status-red); }
+.kpi-delta.down { color: var(--status-green); }
+.kpi-delta.neutral { color: var(--text-muted); }
+
+/* Chart Grid */
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.chart-grid.col-3 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.chart-container {
+  background: var(--bg-card); border: 1px solid var(--border-light);
+  border-radius: var(--radius-md); padding: 16px; transition: border-color var(--transition-fast);
+}
+.chart-container:hover { border-color: var(--border-accent); }
+.chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
+.chart-header h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); flex: 1; }
+.chart-header-meta { font-size: 10px; color: var(--text-muted); }
+.chart-zoom-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+  background: none; color: var(--text-secondary); font-size: 10px; font-weight: 500;
+  cursor: pointer; font-family: inherit; transition: all var(--transition-fast); white-space: nowrap;
+}
+.chart-zoom-btn:hover { background: var(--bg-elevated); border-color: var(--brand-primary); color: var(--brand-primary); }
+.chart-body { position: relative; }
+.chart-body canvas { max-height: 240px; }
+
+/* Data Tables */
+.data-table-wrap {
+  background: var(--bg-card); border: 1px solid var(--border-light);
+  border-radius: var(--radius-md); overflow: hidden; margin-bottom: 20px;
+}
+.data-table-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid var(--border-light);
+}
+.data-table-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.data-table-actions { display: flex; gap: 8px; align-items: center; }
+.tbl-search {
+  padding: 6px 10px; background: var(--bg-elevated);
+  border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+  font-size: 11px; color: var(--text-primary); outline: none; transition: border-color var(--transition-fast);
+  width: 180px;
+}
+.tbl-search:focus { border-color: var(--brand-primary); }
+.tbl-search::placeholder { color: var(--text-muted); }
+.btn-sm {
+  padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 500;
+  border: 1px solid var(--border-light); background: none; color: var(--text-secondary);
+  cursor: pointer; transition: all var(--transition-fast); font-family: inherit; display: flex; align-items: center; gap: 4px;
+}
+.btn-sm:hover { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-medium); }
+.btn-sm.primary { background: var(--brand-primary); color: #fff; border-color: var(--brand-primary); }
+.btn-sm.primary:hover { background: var(--brand-primary-dark); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.data-table thead th {
+  padding: 10px 14px; text-align: left; font-weight: 600;
+  color: var(--text-secondary); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+  background: var(--bg-elevated); border-bottom: 1px solid var(--border-light);
+  white-space: nowrap; cursor: pointer;
+}
+.data-table thead th:hover { color: var(--brand-primary); }
+.data-table tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border-light); color: var(--text-primary); }
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr:hover td { background: var(--bg-elevated); }
+.status-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600;
+}
+.status-pill.green { background: var(--status-green-bg); color: var(--brand-primary); }
+.status-pill.red { background: var(--status-red-bg); color: var(--status-red); }
+.status-pill.amber { background: var(--status-amber-bg); color: var(--status-amber); }
+.status-pill.blue { background: var(--status-blue-bg); color: var(--status-blue); }
+.pagination { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; border-top: 1px solid var(--border-light); }
+.pagination-info { font-size: 11px; color: var(--text-muted); }
+.pagination-btns { display: flex; gap: 4px; }
+.page-btn {
+  width: 28px; height: 28px; border-radius: var(--radius-sm);
+  background: none; border: 1px solid var(--border-light);
+  font-size: 11px; color: var(--text-secondary); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all var(--transition-fast);
+}
+.page-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.page-btn.active { background: var(--brand-primary); color: #fff; border-color: var(--brand-primary); }
+
+/* Cards & Panels */
+.card {
+  background: var(--bg-card); border: 1px solid var(--border-light);
+  border-radius: var(--radius-md); padding: 20px;
+}
+.card-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+/* Progress bars */
+.progress-bar-wrap { margin-bottom: 12px; }
+.progress-bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
+.progress-bar { height: 6px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+
+/* Alerts list */
+.alert-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light); margin-bottom: 8px;
+  transition: border-color var(--transition-fast);
+}
+.alert-item:hover { border-color: var(--border-accent); }
+.alert-item.critical { border-left: 3px solid var(--status-red); background: rgba(239,68,68,0.03); }
+.alert-item.warning { border-left: 3px solid var(--status-amber); background: rgba(245,158,11,0.03); }
+.alert-item.info { border-left: 3px solid var(--status-blue); background: rgba(96,165,250,0.03); }
+.alert-item.success { border-left: 3px solid var(--status-green); background: rgba(16,185,129,0.03); }
+.alert-icon { font-size: 20px; flex-shrink: 0; }
+.alert-body { flex: 1; }
+.alert-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+.alert-text { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
+.alert-time { font-size: 10px; color: var(--text-muted); margin-top: 4px; }
+
+/* Forms */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+.form-input, .form-select, .form-textarea {
+  padding: 9px 12px; background: var(--bg-elevated);
+  border: 1px solid var(--border-medium); border-radius: var(--radius-sm);
+  font-size: 12px; color: var(--text-primary); outline: none;
+  transition: border-color var(--transition-fast); font-family: inherit;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(16,185,129,0.1); }
+.form-select option { background: var(--bg-card2); }
+.form-textarea { resize: vertical; min-height: 80px; }
+.form-footer { display: flex; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-light); }
+.btn-primary {
+  padding: 9px 20px; background: var(--brand-primary); color: #fff;
+  border: none; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: background var(--transition-fast); font-family: inherit;
+}
+.btn-primary:hover { background: var(--brand-primary-dark); }
+.btn-secondary {
+  padding: 9px 20px; background: none; color: var(--text-secondary);
+  border: 1px solid var(--border-light); border-radius: var(--radius-sm); font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all var(--transition-fast); font-family: inherit;
+}
+.btn-secondary:hover { background: var(--bg-elevated); color: var(--text-primary); }
+
+/* AI Chat bubble */
+.ai-insight {
+  background: linear-gradient(135deg, rgba(16,185,129,0.06), rgba(129,140,248,0.04));
+  border: 1px solid var(--border-accent); border-radius: var(--radius-md);
+  padding: 14px 16px; margin-bottom: 16px; display: flex; gap: 12px;
+}
+.ai-insight-icon { font-size: 20px; flex-shrink: 0; }
+.ai-insight-body { flex: 1; }
+.ai-insight-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--brand-primary); margin-bottom: 4px; }
+.ai-insight-text { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+
+/* Tabs */
+.tab-bar { display: flex; gap: 4px; border-bottom: 1px solid var(--border-light); margin-bottom: 20px; }
+.tab-btn {
+  padding: 10px 16px; background: none; border: none;
+  font-size: 12px; font-weight: 500; color: var(--text-muted);
+  cursor: pointer; transition: all var(--transition-fast); font-family: inherit;
+  position: relative;
+}
+.tab-btn:hover { color: var(--text-primary); }
+.tab-btn.active { color: var(--brand-primary); }
+.tab-btn.active::after {
+  content: ''; position: absolute; bottom: -1px; left: 0; right: 0;
+  height: 2px; background: var(--brand-primary); border-radius: 2px 2px 0 0;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Sector pill */
+.sector-pill {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 20px;
+  background: var(--bg-elevated); border: 1px solid var(--border-medium);
+  font-size: 11px; font-weight: 500; color: var(--text-secondary);
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.sector-pill:hover { border-color: var(--brand-primary); color: var(--text-primary); }
+
+/* Dropdown menus */
+.dropdown-menu {
+  position: absolute; background: var(--bg-card2);
+  border: 1px solid var(--border-medium); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg); z-index: 300; min-width: 160px;
+  opacity: 0; pointer-events: none; transform: translateY(-6px);
+  transition: all 0.18s cubic-bezier(0.34,1.56,0.64,1);
+}
+.dropdown-menu.open { opacity: 1; pointer-events: all; transform: translateY(0); }
+.dropdown-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; font-size: 12px; color: var(--text-secondary);
+  cursor: pointer; transition: background var(--transition-fast);
+}
+.dropdown-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.dropdown-item:first-child { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.dropdown-item:last-child { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.dropdown-item.active { color: var(--brand-primary); }
+
+/* Upload modal */
+.upload-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(4px); z-index: 600; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+.upload-backdrop.open { opacity: 1; pointer-events: all; }
+.upload-modal { background: var(--bg-card2); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); width: min(700px,96vw); max-height: calc(100vh - 40px); display: flex; flex-direction: column; overflow: hidden; transform: translateY(20px) scale(.96); transition: transform .25s cubic-bezier(.34,1.56,.64,1); border: 1px solid var(--border-medium); }
+.upload-backdrop.open .upload-modal { transform: translateY(0) scale(1); }
+.upload-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; border-bottom: 1px solid var(--border-light); flex-shrink: 0; }
+.upload-modal-title { font-size: 14px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+.upload-close-btn { width: 28px; height: 28px; background: none; border: none; cursor: pointer; border-radius: var(--radius-sm); font-size: 15px; color: var(--text-muted); display: flex; align-items: center; justify-content: center; transition: background var(--transition-fast); }
+.upload-close-btn:hover { background: var(--status-red-bg); color: var(--status-red); }
+.upload-modal-body { flex: 1; overflow-y: auto; }
+.upload-drop-zone { margin: 18px 20px 14px; border: 2px dashed var(--border-medium); border-radius: var(--radius-md); padding: 36px 20px; text-align: center; cursor: pointer; transition: all var(--transition-normal); position: relative; background: var(--bg-page); }
+.upload-drop-zone:hover, .upload-drop-zone.drag-over { border-color: var(--brand-primary); background: rgba(16,185,129,.04); }
+.upload-drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.upload-drop-icon { font-size: 36px; margin-bottom: 10px; }
+.upload-drop-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 5px; }
+.upload-drop-sub { font-size: 11px; color: var(--text-muted); line-height: 1.6; }
+.upload-drop-sub strong { color: var(--brand-primary); }
+.upload-drop-formats { display: flex; gap: 6px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+.upload-fmt-tag { padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; background: var(--bg-elevated); border: 1px solid var(--border-light); color: var(--text-secondary); }
+.upload-progress-wrap { margin: 0 20px 14px; display: none; }
+.upload-progress-wrap.visible { display: block; }
+.upload-progress-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 5px; display: flex; justify-content: space-between; }
+.upload-progress-bar { height: 5px; background: var(--border-light); border-radius: 3px; overflow: hidden; }
+.upload-progress-fill { height: 100%; background: linear-gradient(90deg, var(--brand-primary), var(--brand-accent2)); border-radius: 3px; width: 0%; transition: width .35s ease; }
+.upload-stats { margin: 0; display: none; padding: 0 20px; }
+.upload-stats.visible { display: block; }
+.upload-stats-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
+.upload-stats-title { font-size: 12px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 6px; }
+.upload-stats-badge { padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+.upload-stats-badge.ok { background: var(--status-green-bg); color: var(--brand-primary); border: 1px solid var(--border-accent); }
+.upload-stats-badge.warn { background: var(--status-amber-bg); color: var(--status-amber); }
+.upload-kpi-row { display: grid; grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); gap: 8px; margin-bottom: 12px; }
+.upload-kpi { background: var(--bg-elevated); border-radius: var(--radius-sm); padding: 10px 12px; border: 1px solid var(--border-light); }
+.upload-kpi-label { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: 3px; }
+.upload-kpi-value { font-size: 16px; font-weight: 700; color: var(--text-primary); line-height: 1.1; font-family: 'DM Mono', monospace; }
+.upload-kpi-sub { font-size: 9px; color: var(--text-muted); margin-top: 2px; }
+.upload-cols-section { margin-bottom: 12px; }
+.upload-cols-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: 6px; }
+.upload-cols-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.upload-col-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 500; border: 1px solid var(--border-light); background: var(--bg-elevated); color: var(--text-secondary); }
+.upload-col-chip.mapped { background: var(--status-green-bg); color: var(--brand-primary); border-color: var(--border-accent); }
+.upload-col-chip.numeric { background: var(--status-blue-bg); color: var(--status-blue); }
+.upload-col-chip.date { background: var(--status-amber-bg); color: var(--status-amber); }
+.upload-col-chip-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.upload-mapping-section { margin-bottom: 12px; }
+.upload-mapping-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: 6px; }
+.upload-mapping-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(190px,1fr)); gap: 6px; }
+.upload-mapping-row { display: flex; flex-direction: column; gap: 3px; }
+.upload-mapping-label { font-size: 10px; font-weight: 500; color: var(--text-secondary); }
+.upload-mapping-select { width: 100%; padding: 5px 8px; border: 1px solid var(--border-medium); border-radius: var(--radius-sm); font-size: 10px; font-family: inherit; color: var(--text-primary); background: var(--bg-elevated); cursor: pointer; }
+.upload-mapping-select:focus { outline: none; border-color: var(--brand-primary); }
+.upload-mapping-select.matched { border-color: var(--status-green); background: var(--status-green-bg); }
+.upload-preview-section { margin: 0 0 4px; }
+.upload-preview-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+.upload-preview-wrap { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--border-light); }
+.upload-preview-table { width: 100%; border-collapse: collapse; font-size: 11px; white-space: nowrap; }
+.upload-preview-table thead th { background: var(--bg-elevated); padding: 6px 10px; text-align: left; font-weight: 600; color: var(--text-secondary); border-bottom: 1px solid var(--border-light); font-size: 10px; text-transform: uppercase; letter-spacing: .4px; }
+.upload-preview-table tbody td { padding: 5px 10px; border-bottom: 1px solid var(--border-light); color: var(--text-primary); }
+.upload-preview-table tbody tr:last-child td { border-bottom: none; }
+.upload-preview-table tbody tr:hover td { background: var(--bg-elevated); }
+.upload-error { margin: 0 20px 14px; padding: 12px; background: var(--status-red-bg); border: 1px solid rgba(239,68,68,.2); border-radius: var(--radius-md); color: var(--status-red); font-size: 12px; line-height: 1.6; display: none; }
+.upload-error.visible { display: block; }
+.upload-error strong { display: block; margin-bottom: 3px; font-size: 13px; }
+.upload-modal-footer { padding: 10px 20px 14px; border-top: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
+.upload-sample-link { font-size: 11px; color: var(--brand-primary); background: none; border: none; cursor: pointer; font-family: inherit; padding: 0; display: flex; align-items: center; gap: 4px; }
+.upload-sample-link:hover { text-decoration: underline; }
+.upload-action-btns { display: flex; gap: 8px; }
+.btn-upload-reset { background: none; border: 1px solid var(--border-light); color: var(--text-secondary); font-size: 12px; padding: 7px 14px; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit; transition: all var(--transition-fast); }
+.btn-upload-reset:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.btn-upload-load { background: var(--brand-primary); color: #fff; border: none; font-size: 12px; font-weight: 600; padding: 7px 18px; border-radius: var(--radius-sm); cursor: pointer; font-family: inherit; transition: background var(--transition-fast); opacity: .45; pointer-events: none; }
+.btn-upload-load.ready { opacity: 1; pointer-events: all; }
+.btn-upload-load:hover { background: var(--brand-primary-dark); }
+
+/* Zoom Modal */
+.zoom-backdrop { position: fixed; inset: 0; background: rgba(10,12,18,.8); backdrop-filter: blur(6px); z-index: 700; display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+.zoom-backdrop.open { opacity: 1; pointer-events: all; }
+.zoom-modal { background: var(--bg-card2); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg), 0 0 0 1px var(--border-medium); width: min(1000px,calc(100vw - 48px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; overflow: hidden; transform: scale(.94) translateY(12px); transition: transform .24s cubic-bezier(.34,1.56,.64,1); }
+.zoom-backdrop.open .zoom-modal { transform: scale(1) translateY(0); }
+.zoom-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border-light); flex-shrink: 0; }
+.zoom-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.zoom-subtitle { font-size: 11px; color: var(--text-muted); }
+.zoom-controls { display: flex; align-items: center; gap: 6px; }
+.zoom-ctrl-btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: none; color: var(--text-secondary); font-size: 11px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all var(--transition-fast); }
+.zoom-ctrl-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.zoom-ctrl-btn.active { background: var(--brand-primary); color: #fff; border-color: var(--brand-primary); }
+.zoom-close-btn { width: 30px; height: 30px; border: none; background: none; cursor: pointer; border-radius: var(--radius-sm); font-size: 15px; color: var(--text-muted); display: flex; align-items: center; justify-content: center; transition: background var(--transition-fast); }
+.zoom-close-btn:hover { background: var(--status-red-bg); color: var(--status-red); }
+.zoom-body { flex: 1; padding: 20px 24px; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; }
+.zoom-body canvas { max-width: 100%; max-height: 100%; }
+.zoom-footer { padding: 10px 20px; border-top: 1px solid var(--border-light); display: flex; align-items: center; gap: 20px; flex-shrink: 0; flex-wrap: wrap; }
+.zoom-stat { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
+.zoom-stat strong { color: var(--text-primary); font-weight: 600; }
+.zoom-stat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.zoom-hint { margin-left: auto; font-size: 10px; color: var(--text-muted); opacity: .6; }
+.zoom-kbd { display: inline-block; padding: 1px 4px; background: var(--bg-elevated); border: 1px solid var(--border-medium); border-radius: 3px; font-size: 10px; font-family: 'DM Mono', monospace; }
+.zoom-divider-v { width: 1px; height: 18px; background: var(--border-light); flex-shrink: 0; }
+
+/* Toast notifications */
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 800; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 16px; border-radius: var(--radius-md);
+  background: var(--bg-card2); border: 1px solid var(--border-medium);
+  box-shadow: var(--shadow-lg); min-width: 280px; max-width: 380px;
+  animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  transition: all 0.2s ease;
+}
+.toast.hiding { opacity: 0; transform: translateX(20px); }
+@keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+.toast-icon { font-size: 16px; flex-shrink: 0; }
+.toast-body { flex: 1; }
+.toast-title { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+.toast-text { font-size: 11px; color: var(--text-secondary); margin-top: 2px; line-height: 1.4; }
+.toast-close { width: 18px; height: 18px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 12px; border-radius: 3px; display: flex; align-items: center; justify-content: center; transition: background var(--transition-fast); flex-shrink: 0; }
+.toast-close:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.toast.success { border-left: 3px solid var(--status-green); }
+.toast.error { border-left: 3px solid var(--status-red); }
+.toast.warning { border-left: 3px solid var(--status-amber); }
+.toast.info { border-left: 3px solid var(--status-blue); }
+
+/* Settings page */
+.settings-section { margin-bottom: 28px; }
+.settings-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 12px; }
+.settings-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm); margin-bottom: 6px;
+  transition: border-color var(--transition-fast);
+}
+.settings-row:hover { border-color: var(--border-accent); }
+.settings-row-label { font-size: 13px; color: var(--text-primary); font-weight: 500; }
+.settings-row-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.settings-row-ctrl { flex-shrink: 0; }
+
+/* AI Chat */
+.ai-chat-container {
+  display: flex; flex-direction: column; height: calc(100vh - var(--topbar-height) - 48px - 100px);
+  min-height: 400px;
+}
+.ai-chat-messages { flex: 1; overflow-y: auto; padding: 16px 0; display: flex; flex-direction: column; gap: 12px; }
+.chat-msg { display: flex; gap: 10px; align-items: flex-start; }
+.chat-msg.user { flex-direction: row-reverse; }
+.chat-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+.chat-avatar.ai { background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent2)); }
+.chat-avatar.user { background: linear-gradient(135deg, var(--brand-accent), var(--status-red)); }
+.chat-bubble { max-width: 75%; padding: 10px 14px; border-radius: 14px; font-size: 12px; line-height: 1.6; }
+.chat-msg.ai .chat-bubble { background: var(--bg-elevated); color: var(--text-secondary); border-radius: 4px 14px 14px 14px; border: 1px solid var(--border-light); }
+.chat-msg.user .chat-bubble { background: var(--brand-primary); color: #fff; border-radius: 14px 4px 14px 14px; }
+.chat-input-wrap { display: flex; gap: 8px; padding: 14px 0 0; border-top: 1px solid var(--border-light); }
+.chat-input { flex: 1; padding: 10px 14px; background: var(--bg-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-md); font-size: 12px; color: var(--text-primary); outline: none; font-family: inherit; transition: border-color var(--transition-fast); }
+.chat-input:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(16,185,129,0.08); }
+.chat-send-btn { padding: 10px 16px; background: var(--brand-primary); color: #fff; border: none; border-radius: var(--radius-md); font-size: 12px; font-weight: 600; cursor: pointer; transition: background var(--transition-fast); font-family: inherit; }
+.chat-send-btn:hover { background: var(--brand-primary-dark); }
+
+/* Typing indicator */
+.chat-typing { display: flex; gap: 4px; align-items: center; padding: 10px 14px; }
+.chat-typing span { width: 6px; height: 6px; background: var(--text-muted); border-radius: 50%; animation: typing 1.2s ease infinite; }
+.chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+.chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing { 0%,100%{opacity:0.3;transform:translateY(0)} 50%{opacity:1;transform:translateY(-3px)} }
+
+/* Heatmap grid */
+.heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 10px; }
+.heatmap-cell { aspect-ratio: 1; border-radius: 2px; transition: transform var(--transition-fast); cursor: pointer; }
+.heatmap-cell:hover { transform: scale(1.2); }
+
+/* Sector selector */
+.sector-selector-overlay { position: fixed; inset: 0; z-index: 200; background: transparent; display: none; }
+.sector-selector-overlay.open { display: block; }
+.sector-dropdown {
+  position: absolute; top: calc(100% + 6px); right: 0;
+  background: var(--bg-card2); border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+  z-index: 250; width: 200px;
+  opacity: 0; pointer-events: none; transform: translateY(-6px);
+  transition: all 0.18s cubic-bezier(0.34,1.56,0.64,1);
+}
+.sector-dropdown.open { opacity: 1; pointer-events: all; transform: translateY(0); }
+.sector-drop-item { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 12px; color: var(--text-secondary); cursor: pointer; transition: background var(--transition-fast); }
+.sector-drop-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.sector-drop-item.active { color: var(--brand-primary); background: var(--status-green-bg); }
+.sector-drop-item:first-child { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.sector-drop-item:last-child { border-radius: 0 0 var(--radius-md) var(--radius-md); }
+
+/* Valorisation page items */
+.val-method-card {
+  background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-md);
+  padding: 16px; transition: all var(--transition-normal); cursor: pointer;
+}
+.val-method-card:hover { border-color: var(--border-accent); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.val-method-card.selected { border-color: var(--brand-primary); background: var(--status-green-bg); }
+.val-method-icon { font-size: 24px; margin-bottom: 8px; }
+.val-method-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.val-method-rate { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.val-method-badge { display: inline-flex; margin-top: 6px; }
+
+/* Carbon gauge */
+.carbon-gauge-wrap { display: flex; flex-direction: column; align-items: center; padding: 20px; }
+.carbon-gauge { position: relative; width: 160px; height: 80px; overflow: hidden; }
+.carbon-gauge svg { width: 100%; height: 100%; }
+.carbon-gauge-val { text-align: center; font-size: 22px; font-weight: 700; color: var(--text-primary); font-family: 'DM Mono', monospace; margin-top: 4px; }
+.carbon-gauge-label { text-align: center; font-size: 11px; color: var(--text-muted); }
+
+/* Report page */
+.report-section { margin-bottom: 28px; }
+.report-section-title { font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-light); }
+.report-metric-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.report-metric { background: var(--bg-elevated); border-radius: var(--radius-sm); padding: 10px 14px; flex: 1; min-width: 120px; }
+.report-metric-val { font-size: 20px; font-weight: 700; color: var(--text-primary); font-family: 'DM Mono', monospace; }
+.report-metric-label { font-size: 10px; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar { position: fixed; left: -100%; z-index: 200; transition: left 0.3s ease; }
+  .sidebar.mobile-open { left: 0; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .chart-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<!-- ═══════════════════════════════════════════════════════════ APP ═══ -->
+<div class="app-shell">
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-logo">🧬</div>
+    <span class="brand-text">ANNĀ</span>
+    <span class="brand-version">v11.1</span>
+  </div>
+  <ul class="sidebar-nav" id="sidebarNav">
+    <li class="nav-section-label">Main</li>
+    <li class="nav-item active" data-page="dashboard"><span class="nav-icon">📊</span><span class="nav-label">Dashboard</span></li>
+    <li class="nav-item" data-page="analytics"><span class="nav-icon">📈</span><span class="nav-label">Analytics</span></li>
+    <li class="nav-item" data-page="transactions"><span class="nav-icon">💳</span><span class="nav-label">Transactions</span><span class="nav-badge">24</span></li>
+    <li class="nav-divider"></li>
+    <li class="nav-section-label">Intelligence</li>
+    <li class="nav-item" data-page="valorisation"><span class="nav-icon">💰</span><span class="nav-label">Valorisation</span></li>
+    <li class="nav-item" data-page="predictions"><span class="nav-icon">🤖</span><span class="nav-label">AI Predictions</span><span class="nav-badge green">New</span></li>
+    <li class="nav-item" data-page="carbon"><span class="nav-icon">🌍</span><span class="nav-label">Carbon & ESG</span></li>
+    <li class="nav-divider"></li>
+    <li class="nav-section-label">Operations</li>
+    <li class="nav-item" data-page="report"><span class="nav-icon">📋</span><span class="nav-label">Client Report</span></li>
+    <li class="nav-item" data-page="manual-entry"><span class="nav-icon">📝</span><span class="nav-label">Manual Entry</span></li>
+    <li class="nav-divider"></li>
+    <li class="nav-section-label">System</li>
+    <li class="nav-item" data-page="settings"><span class="nav-icon">⚙️</span><span class="nav-label">Settings</span></li>
+  </ul>
+  <div class="sidebar-footer">
+    <div class="sidebar-user" onclick="document.getElementById('profileDropdown').classList.toggle('open')">
+      <div class="user-avatar">A</div>
+      <div class="user-info">
+        <span class="user-name" id="sidebarClientName">Agri-Foods Ltd</span>
+        <span class="user-role" id="sidebarSectorLabel">🏭 Manufacturing</span>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN WRAPPER -->
+<div class="main-wrapper">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <button class="topbar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="topbar-title">
+      <h1 id="pageTitle">Dashboard</h1>
+      <span class="topbar-subtitle" id="pageSubtitle">Food Waste Intelligence Overview</span>
+    </div>
+    <div class="topbar-actions">
+      <!-- Data source pill -->
+      <div class="data-source-pill" id="dataSourcePill" onclick="openUploadModal()">
+        <span class="ds-dot"></span><span id="dataSourceLabel">Demo Data</span>
+      </div>
+      <!-- Upload -->
+      <label class="topbar-upload-btn" title="Upload data file">
+        📂<input type="file" id="topbarFileInput" accept=".csv,.xlsx,.xls,.tsv,.txt">
+      </label>
+      <!-- Search -->
+      <button class="topbar-icon-btn" id="searchBtn" title="Search" onclick="Toast.info('Search', 'Global search coming soon – use Ctrl+F for now.')">🔍</button>
+      <!-- Notifications -->
+      <div class="notif-btn-wrap">
+        <div class="topbar-alert-badge" id="alertBadge" title="Notifications" tabindex="0">
+          <span class="badge-icon">🔔</span>
+          <span class="badge-count hidden" id="alertCount">0</span>
+        </div>
+      </div>
+      <!-- Sector -->
+      <div style="position:relative">
+        <div class="sector-pill" id="sectorPill" onclick="toggleSectorDropdown()">
+          <span id="sectorPillIcon">🏭</span><span id="sectorPillLabel">Manufacturing</span>
+        </div>
+        <div class="sector-dropdown" id="sectorDropdown">
+          <div class="sector-drop-item active" data-sector="Manufacturing" data-icon="🏭" onclick="setSector(this)">🏭 Manufacturing</div>
+          <div class="sector-drop-item" data-sector="Retail" data-icon="🛒" onclick="setSector(this)">🛒 Retail</div>
+          <div class="sector-drop-item" data-sector="Restaurant" data-icon="🍽️" onclick="setSector(this)">🍽️ Restaurant</div>
+          <div class="sector-drop-item" data-sector="Hospital" data-icon="🏥" onclick="setSector(this)">🏥 Hospital</div>
+          <div class="sector-drop-item" data-sector="Education" data-icon="🎓" onclick="setSector(this)">🎓 Education</div>
+          <div class="sector-drop-item" data-sector="Logistics" data-icon="🚚" onclick="setSector(this)">🚚 Logistics</div>
+        </div>
+        <div class="sector-selector-overlay" id="sectorOverlay" onclick="closeSectorDropdown()"></div>
+      </div>
+      <!-- Profile -->
+      <div class="topbar-profile-btn" id="profileBtnWrap">
+        <button class="profile-avatar-btn" id="profileAvatarBtn" onclick="toggleProfileDropdown()" title="Your profile">A</button>
+        <div class="profile-online-dot"></div>
+        <!-- PROFILE DROPDOWN -->
+        <div class="profile-dropdown" id="profileDropdown">
+          <div class="profile-drop-header">
+            <div class="profile-drop-avatar">A</div>
+            <div class="profile-drop-info">
+              <div class="profile-drop-name">Admin User</div>
+              <div class="profile-drop-email">admin@anna-platform.io</div>
+              <div class="profile-drop-plan">⭐ Pro Plan</div>
+            </div>
+          </div>
+          <div class="profile-drop-stats">
+            <div class="pds"><div class="pds-val" id="pdsSessions">12</div><div class="pds-label">Sessions</div></div>
+            <div class="pds"><div class="pds-val" id="pdsReports">5</div><div class="pds-label">Reports</div></div>
+            <div class="pds"><div class="pds-val" id="pdsAlerts">3</div><div class="pds-label">Alerts</div></div>
+          </div>
+          <div class="profile-drop-menu">
+            <div class="pdm-item" onclick="navigate('settings');closeProfileDropdown()">
+              <span class="pdm-icon">👤</span><span class="pdm-label">My Profile</span>
+            </div>
+            <div class="pdm-item" onclick="navigate('settings');closeProfileDropdown()">
+              <span class="pdm-icon">⚙️</span><span class="pdm-label">Settings</span>
+            </div>
+            <div class="pdm-item" onclick="navigate('report');closeProfileDropdown()">
+              <span class="pdm-icon">📋</span><span class="pdm-label">My Reports</span><span class="pdm-badge">5</span>
+            </div>
+            <div class="pdm-item" onclick="openUploadModal();closeProfileDropdown()">
+              <span class="pdm-icon">📂</span><span class="pdm-label">Upload Data</span>
+            </div>
+            <div class="pdm-divider"></div>
+            <div class="pdm-item" onclick="toggleTheme()">
+              <span class="pdm-icon">🌙</span>
+              <span class="pdm-label pdm-theme-toggle">Dark Mode<div class="toggle-switch on" id="themeToggle"></div></span>
+            </div>
+            <div class="pdm-item" onclick="Toast.info('Keyboard Shortcuts','Press ? to view all shortcuts — coming soon!')">
+              <span class="pdm-icon">⌨️</span><span class="pdm-label">Shortcuts</span>
+            </div>
+            <div class="pdm-divider"></div>
+            <div class="pdm-item danger" onclick="doSignOut()">
+              <span class="pdm-icon">🚪</span><span class="pdm-label">Sign Out</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NOTIFICATION PANEL -->
+  <div class="notif-overlay" id="notifOverlay"></div>
+  <div class="notif-panel" id="notifPanel">
+    <div class="notif-header">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="notif-title">Notifications</span>
+        <span class="notif-total-badge zero" id="notifTotalBadge">0</span>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="notif-act-btn" id="btnMarkAll">Mark all read</button>
+        <button class="notif-act-btn danger" id="btnClearAll">Clear all</button>
+      </div>
+    </div>
+    <div class="notif-filters">
+      <button class="notif-filter-btn active" data-filter="all">All <span class="notif-fc" id="fc-all">0</span></button>
+      <button class="notif-filter-btn" data-filter="critical">🔴 Critical <span class="notif-fc" id="fc-critical">0</span></button>
+      <button class="notif-filter-btn" data-filter="warning">🟡 Warning <span class="notif-fc" id="fc-warning">0</span></button>
+      <button class="notif-filter-btn" data-filter="info">🔵 Info <span class="notif-fc" id="fc-info">0</span></button>
+      <button class="notif-filter-btn" data-filter="success">✅ Success <span class="notif-fc" id="fc-success">0</span></button>
+    </div>
+    <div class="notif-list" id="notifList">
+      <div class="notif-empty">
+        <div class="notif-empty-icon">🔔</div>
+        <div class="notif-empty-title">No notifications yet</div>
+        <div class="notif-empty-sub">Alerts appear as data is analysed.</div>
+      </div>
+    </div>
+    <div class="notif-footer">
+      <span class="notif-footer-status"><span class="notif-live-dot"></span>Live monitoring</span>
+      <button class="notif-go-link" onclick="closeNotifPanel();navigate('dashboard')">View all alerts →</button>
+    </div>
+  </div>
+
+  <!-- UPLOAD MODAL -->
+  <div class="upload-backdrop" id="uploadBackdrop">
+    <div class="upload-modal">
+      <div class="upload-modal-header">
+        <span class="upload-modal-title">📂 <span id="uploadModalTitleText">Upload data file</span></span>
+        <button class="upload-close-btn" id="uploadCloseBtn">✕</button>
+      </div>
+      <div class="upload-modal-body">
+        <div class="upload-drop-zone" id="uploadDropZone">
+          <input type="file" id="uploadModalInput" accept=".csv,.xlsx,.xls,.tsv,.txt">
+          <div class="upload-drop-icon" id="dropZoneIcon">📄</div>
+          <div class="upload-drop-title" id="dropZoneTitle">Drag & drop any data file here</div>
+          <div class="upload-drop-sub">All column names auto-detected · No format required<br><strong>ANNĀ maps your columns automatically</strong></div>
+          <div class="upload-drop-formats">
+            <span class="upload-fmt-tag">CSV</span><span class="upload-fmt-tag">XLSX</span>
+            <span class="upload-fmt-tag">XLS</span><span class="upload-fmt-tag">TSV</span><span class="upload-fmt-tag">TXT</span>
+          </div>
+        </div>
+        <div class="upload-progress-wrap" id="uploadProgressWrap">
+          <div class="upload-progress-label"><span id="uploadProgressLabel">Reading…</span><span id="uploadProgressPct">0%</span></div>
+          <div class="upload-progress-bar"><div class="upload-progress-fill" id="uploadProgressFill"></div></div>
+        </div>
+        <div class="upload-error" id="uploadError"></div>
+        <div class="upload-stats" id="uploadStats">
+          <div class="upload-stats-header">
+            <div class="upload-stats-title"><span id="statsFileIcon">📋</span><span id="statsFileName">file.csv</span></div>
+            <span class="upload-stats-badge ok" id="statsBadge">Parsed successfully</span>
+          </div>
+          <div class="upload-kpi-row" id="statsKpiRow"></div>
+          <div class="upload-cols-section">
+            <div class="upload-cols-title">Detected columns <span id="statsColCount" style="font-weight:400;color:var(--text-muted)"></span></div>
+            <div class="upload-cols-grid" id="statsColsGrid"></div>
+          </div>
+          <div class="upload-mapping-section">
+            <div class="upload-mapping-title">Map columns to ANNĀ fields <span style="font-weight:400;color:var(--text-muted);font-size:9px">(optional)</span></div>
+            <div class="upload-mapping-grid" id="mappingGrid"></div>
+          </div>
+          <div class="upload-preview-section">
+            <div class="upload-preview-title"><span>Preview</span><span id="statsPreviewCount" style="font-size:10px;color:var(--text-muted)"></span></div>
+            <div class="upload-preview-wrap"><table class="upload-preview-table"><thead id="previewThead"></thead><tbody id="previewTbody"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+      <div class="upload-modal-footer">
+        <button class="upload-sample-link" id="btnDownloadSample">⬇ Download sample CSV</button>
+        <div class="upload-action-btns">
+          <button class="btn-upload-reset" id="uploadResetBtn">Reset</button>
+          <button class="btn-upload-load" id="uploadLoadBtn">Load into ANNĀ →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ZOOM MODAL -->
+  <div class="zoom-backdrop" id="zoomBackdrop">
+    <div class="zoom-modal">
+      <div class="zoom-header">
+        <div>
+          <div class="zoom-title" id="zoomTitle">Chart</div>
+          <div class="zoom-subtitle" id="zoomSubtitle"></div>
+        </div>
+        <div class="zoom-controls">
+          <button class="zoom-ctrl-btn active" id="zoomTypeLine">📈 Line</button>
+          <button class="zoom-ctrl-btn" id="zoomTypeBar">📊 Bar</button>
+          <div class="zoom-divider-v"></div>
+          <button class="zoom-ctrl-btn" id="zoomInBtn">🔍+</button>
+          <button class="zoom-ctrl-btn" id="zoomOutBtn">🔍-</button>
+          <button class="zoom-ctrl-btn" id="zoomResetBtn">↺ Reset</button>
+          <div class="zoom-divider-v"></div>
+          <button class="zoom-ctrl-btn" id="zoomDownloadBtn">⬇ PNG</button>
+          <div class="zoom-divider-v"></div>
+          <button class="zoom-close-btn" id="zoomCloseBtn">✕</button>
+        </div>
+      </div>
+      <div class="zoom-body" id="zoomBody"><canvas id="zoomCanvas"></canvas></div>
+      <div class="zoom-footer" id="zoomFooter">
+        <span class="zoom-hint">Scroll to zoom · <kbd class="zoom-kbd">Esc</kbd> close · <kbd class="zoom-kbd">D</kbd> download</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- PAGE CONTENT -->
+  <main class="content" id="mainContent">
+
+    <!-- ════════════════════ DASHBOARD ════════════════════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <h2>📊 Dashboard Overview</h2>
+        <p>Real-time food waste intelligence · <span id="dashDate"></span></p>
+      </div>
+      <div class="ai-insight">
+        <div class="ai-insight-icon">🤖</div>
+        <div class="ai-insight-body">
+          <div class="ai-insight-label">ANNĀ Intelligence · Live Insight</div>
+          <div class="ai-insight-text" id="aiInsightText">Analysing your waste patterns… Line A shows 23% higher waste on Mondays — likely linked to Monday morning changeover. Recommend pre-shift waste reduction protocol.</div>
+        </div>
+      </div>
+      <div class="kpi-grid" id="dashKpiGrid">
+        <div class="kpi-card" style="--kpi-color:var(--status-red)">
+          <div class="kpi-icon">⚖️</div>
+          <div class="kpi-value" id="kpiTotalWaste">4,821</div>
+          <div class="kpi-label">Total Waste (kg)</div>
+          <div class="kpi-delta up">▲ 8.2% vs last period</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:var(--status-amber)">
+          <div class="kpi-icon">💷</div>
+          <div class="kpi-value" id="kpiTotalCost">£20,248</div>
+          <div class="kpi-label">Total Cost</div>
+          <div class="kpi-delta up">▲ 5.1% vs target</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:var(--brand-primary)">
+          <div class="kpi-icon">♻️</div>
+          <div class="kpi-value" id="kpiValorisation">£1,842</div>
+          <div class="kpi-label">Valorisation Revenue</div>
+          <div class="kpi-delta down">▼ Revenue recovered</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:var(--status-blue)">
+          <div class="kpi-icon">🌿</div>
+          <div class="kpi-value" id="kpiCarbon">2.12 t</div>
+          <div class="kpi-label">CO₂e Emissions</div>
+          <div class="kpi-delta down">▼ 3.4% improvement</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:var(--brand-accent2)">
+          <div class="kpi-icon">📍</div>
+          <div class="kpi-value" id="kpiDiversion">73%</div>
+          <div class="kpi-label">Diversion Rate</div>
+          <div class="kpi-delta down">▼ Good – target 80%</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:var(--brand-accent)">
+          <div class="kpi-icon">🎯</div>
+          <div class="kpi-value" id="kpiNetCost">£18,406</div>
+          <div class="kpi-label">Net Cost (after recovery)</div>
+          <div class="kpi-delta neutral">→ On budget</div>
+        </div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-container">
+          <div class="chart-header">
+            <h3>Waste Trend (Daily kg)</h3>
+            <span class="chart-header-meta">Last 30 days</span>
+            <button class="chart-zoom-btn" onclick="openZoom('dashTrend','Waste Trend (Daily kg)','30 data points')">⤢ Expand</button>
+          </div>
+          <div class="chart-body"><canvas id="dashTrend"></canvas></div>
+        </div>
+        <div class="chart-container">
+          <div class="chart-header">
+            <h3>Disposal Methods</h3>
+            <span class="chart-header-meta">By volume</span>
+            <button class="chart-zoom-btn" onclick="openZoom('dashDisposal','Disposal Methods','Current period')">⤢ Expand</button>
+          </div>
+          <div class="chart-body"><canvas id="dashDisposal"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-container">
+          <div class="chart-header">
+            <h3>Waste by Station / Line</h3>
+            <button class="chart-zoom-btn" onclick="openZoom('dashStation','Waste by Station','Current period')">⤢ Expand</button>
+          </div>
+          <div class="chart-body"><canvas id="dashStation"></canvas></div>
+        </div>
+        <div class="chart-container">
+          <div class="chart-header">
+            <h3>Reason Code Breakdown</h3>
+            <button class="chart-zoom-btn" onclick="openZoom('dashReason','Reason Code Breakdown','Current period')">⤢ Expand</button>
+          </div>
+          <div class="chart-body"><canvas id="dashReason"></canvas></div>
+        </div>
+      </div>
+      <!-- Alerts -->
+      <div class="card">
+        <div class="card-title">🚨 Active Alerts</div>
+        <div class="alert-item critical">
+          <div class="alert-icon">🔴</div>
+          <div class="alert-body">
+            <div class="alert-title">Line A Waste Spike — 340 kg in 24h</div>
+            <div class="alert-text">Exceeds weekly average by 42%. Root cause: unplanned changeover. Recommend immediate review.</div>
+            <div class="alert-time">2 hours ago</div>
+          </div>
+        </div>
+        <div class="alert-item warning">
+          <div class="alert-icon">🟡</div>
+          <div class="alert-body">
+            <div class="alert-title">Contamination Level Rising — Line C (4.2%)</div>
+            <div class="alert-text">Above 4% threshold. May impact AD valorisation route eligibility.</div>
+            <div class="alert-time">5 hours ago</div>
+          </div>
+        </div>
+        <div class="alert-item info">
+          <div class="alert-icon">🔵</div>
+          <div class="alert-body">
+            <div class="alert-title">Monthly ESG Report Due in 3 Days</div>
+            <div class="alert-text">Carbon and diversion data ready. Pending sign-off from compliance team.</div>
+            <div class="alert-time">Today</div>
+          </div>
+        </div>
+        <div class="alert-item success">
+          <div class="alert-icon">✅</div>
+          <div class="alert-body">
+            <div class="alert-title">Valorisation Target Achieved — AD Route</div>
+            <div class="alert-text">1,200 kg diverted this week to AD. £54 recovered. Month-to-date target met.</div>
+            <div class="alert-time">Yesterday</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════ ANALYTICS ════════════════════ -->
+    <div class="page" id="page-analytics">
+      <div class="page-header"><h2>📈 Advanced Analytics</h2><p>Deep-dive waste intelligence and trend analysis</p></div>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab(this,'analytics','tab-trends')">📉 Trends</button>
+        <button class="tab-btn" onclick="switchTab(this,'analytics','tab-breakdown')">🔬 Breakdown</button>
+        <button class="tab-btn" onclick="switchTab(this,'analytics','tab-heatmap')">🗺️ Heatmap</button>
+        <button class="tab-btn" onclick="switchTab(this,'analytics','tab-comparison')">⚖️ Comparison</button>
+      </div>
+      <div class="tab-panel active" id="analytics-tab-trends">
+        <div class="chart-grid">
+          <div class="chart-container" style="grid-column:1/-1">
+            <div class="chart-header">
+              <h3>Weekly Waste Volume — All Lines</h3>
+              <button class="chart-zoom-btn" onclick="openZoom('analyticsWeekly','Weekly Waste Volume','All Lines')">⤢ Expand</button>
+            </div>
+            <div class="chart-body" style="height:280px"><canvas id="analyticsWeekly" style="max-height:280px"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-grid col-3">
+          <div class="chart-container">
+            <div class="chart-header"><h3>Cost per kg Trend</h3><button class="chart-zoom-btn" onclick="openZoom('analyticsCostKg','Cost per kg')">⤢ Expand</button></div>
+            <div class="chart-body"><canvas id="analyticsCostKg"></canvas></div>
+          </div>
+          <div class="chart-container">
+            <div class="chart-header"><h3>Contamination Trend</h3><button class="chart-zoom-btn" onclick="openZoom('analyticsContam','Contamination %')">⤢ Expand</button></div>
+            <div class="chart-body"><canvas id="analyticsContam"></canvas></div>
+          </div>
+          <div class="chart-container">
+            <div class="chart-header"><h3>Diversion Rate %</h3><button class="chart-zoom-btn" onclick="openZoom('analyticsDiversion','Diversion Rate')">⤢ Expand</button></div>
+            <div class="chart-body"><canvas id="analyticsDiversion"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel" id="analytics-tab-breakdown">
+        <div class="chart-grid">
+          <div class="chart-container">
+            <div class="chart-header"><h3>Waste by Type</h3></div>
+            <div class="chart-body"><canvas id="analyticsWasteType"></canvas></div>
+          </div>
+          <div class="chart-container">
+            <div class="chart-header"><h3>Cost Distribution</h3></div>
+            <div class="chart-body"><canvas id="analyticsCostDist"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel" id="analytics-tab-heatmap">
+        <div class="card">
+          <div class="card-title">🗺️ Waste Heatmap — Day vs Hour</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px">Darker green = more waste. Click cell for detail.</p>
+          <div id="heatmapWrap"></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="analytics-tab-comparison">
+        <div class="chart-container" style="margin-bottom:16px">
+          <div class="chart-header"><h3>Period-on-Period Comparison</h3></div>
+          <div class="chart-body" style="height:260px"><canvas id="analyticsCompare" style="max-height:260px"></canvas></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--kpi-color:var(--brand-primary)"><div class="kpi-icon">📊</div><div class="kpi-value">-12%</div><div class="kpi-label">vs Last Month</div><div class="kpi-delta down">▼ Improving</div></div>
+          <div class="kpi-card" style="--kpi-color:var(--status-blue)"><div class="kpi-icon">📅</div><div class="kpi-value">-18%</div><div class="kpi-label">vs Last Quarter</div><div class="kpi-delta down">▼ On Track</div></div>
+          <div class="kpi-card" style="--kpi-color:var(--brand-accent)"><div class="kpi-icon">🎯</div><div class="kpi-value">+6%</div><div class="kpi-label">vs Annual Target</div><div class="kpi-delta up">▲ Needs Action</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════ TRANSACTIONS ════════════════════ -->
+    <div class="page" id="page-transactions">
+      <div class="page-header"><h2>💳 Transactions</h2><p>All waste records and disposal events</p></div>
+      <div class="data-table-wrap">
+        <div class="data-table-header">
+          <div class="data-table-title">Waste Records <span style="font-weight:400;color:var(--text-muted);font-size:11px">(3,012 total)</span></div>
+          <div class="data-table-actions">
+            <input class="tbl-search" placeholder="🔍  Search records…" id="txSearch" oninput="filterTransactions(this.value)">
+            <button class="btn-sm" onclick="Toast.info('Export','CSV export initiated — check downloads.')">⬇ Export CSV</button>
+            <button class="btn-sm primary" onclick="openUploadModal()">+ Import</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th onclick="Toast.info('Sort','Sorting by Date…')">Date ↕</th>
+                <th onclick="Toast.info('Sort','Sorting by Station…')">Station ↕</th>
+                <th onclick="Toast.info('Sort','Sorting by Waste kg…')">Waste (kg) ↕</th>
+                <th>Disposal</th>
+                <th>Reason</th>
+                <th>Cost (£)</th>
+                <th>Val. (£)</th>
+                <th>Contam %</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <div class="pagination-info" id="txPagInfo">Showing 1–10 of 24</div>
+          <div class="pagination-btns">
+            <button class="page-btn">‹</button>
+            <button class="page-btn active">1</button>
+            <button class="page-btn">2</button>
+            <button class="page-btn">3</button>
+            <button class="page-btn">›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════ VALORISATION ════════════════════ -->
+    <div class="page" id="page-valorisation">
+      <div class="page-header"><h2>💰 Valorisation Intelligence</h2><p>Optimise waste recovery routes and maximise revenue</p></div>
+      <div class="ai-insight">
+        <div class="ai-insight-icon">💡</div>
+        <div class="ai-insight-body">
+          <div class="ai-insight-label">ANNĀ Recommendation</div>
+          <div class="ai-insight-text">Switching 420 kg/week from Landfill to AD would save £1,260/month and recover additional £189 in valorisation revenue. Contamination levels are within AD acceptance threshold (&lt;5%).</div>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--kpi-color:var(--brand-primary)"><div class="kpi-icon">💚</div><div class="kpi-value">£1,842</div><div class="kpi-label">Monthly Recovery</div><div class="kpi-delta down">▼ £340 above target</div></div>
+        <div class="kpi-card" style="--kpi-color:var(--brand-accent)"><div class="kpi-icon">📦</div><div class="kpi-value">3,521 kg</div><div class="kpi-label">Diverted from Landfill</div><div class="kpi-delta down">▼ 73% diversion rate</div></div>
+        <div class="kpi-card" style="--kpi-color:var(--status-blue)"><div class="kpi-icon">⚡</div><div class="kpi-value">1,200 kg</div><div class="kpi-label">AD Route Volume</div><div class="kpi-delta neutral">→ Stable</div></div>
+        <div class="kpi-card" style="--kpi-color:var(--status-amber)"><div class="kpi-icon">🌱</div><div class="kpi-value">820 kg</div><div class="kpi-label">Compost Route</div><div class="kpi-delta down">▼ Growing</div></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">♻️ Disposal Route Performance</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px" id="valMethodGrid"></div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-container">
+          <div class="chart-header"><h3>Revenue by Route</h3><button class="chart-zoom-btn" onclick="openZoom('valRevenue','Revenue by Route')">⤢ Expand</button></div>
+          <div class="chart-body"><canvas id="valRevenue"></canvas></div>
+        </div>
+        <div class="chart-container">
+          <div class="chart-header"><h3>Route Volume Trend</h3><button class="chart-zoom-btn" onclick="openZoom('valTrend','Route Volume Trend')">⤢ Expand</button></div>
+          <div class="chart-body"><canvas id="valTrend"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════ AI PREDICTIONS ════════════════════ -->
+    <div class="page" id="page-predictions">
+      <div class="page-header"><h2>🤖 AI Predictions</h2><p>Machine learning forecasts and anomaly detection</p></div>
+      <div class="ai-chat-container">
+        <div class="ai-chat-messages" id="chatMessages">
+          <div class="chat-msg ai">
+            <div class="chat-avatar ai">🧬</div>
+            <div class="chat-bubble">Hello! I'm ANNĀ Intelligence. I've analysed your waste data and I'm ready to answer questions, generate forecasts, or identify anomalies. What would you like to explore today?</div>
+          </div>
+          <div class="chat-msg ai">
+            <div class="chat-avatar ai">🧬</div>
+            <div class="chat-bubble">📊 <strong>Quick insights ready:</strong><br>• Next week's waste forecast: <strong>1,240 kg</strong> (↑8% vs this week)<br>• Highest risk day: <strong>Monday</strong> (changeover pattern)<br>• Potential saving: <strong>£320</strong> if Line A protocol is adjusted</div>
+          </div>
+        </div>
+        <div class="chat-input-wrap">
+          <input class="chat-input" id="chatInput" placeholder="Ask ANNĀ anything… e.g. 'What's causing Line A waste spikes?'" onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="chat-send-btn" onclick="sendChat()">Send ➤</button>
+        </div>
+      </div>
+      <div style="margin-top:20px">
+        <div class="chart-container">
+          <div class="chart-header"><h3>7-Day Forecast vs Actual</h3><button class="chart-zoom-btn" onclick="openZoom('predForecast','7-Day Forecast')">⤢ Expand</button></div>
+          <div class="chart-body" style="height:220px"><canvas id="predForecast" style="max-height:220px"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════ CARBON & ESG ════════════════════ -->
+    <div class="page" id="page-carbon">
+      <div class="page-header"><h2>🌍 Carbon & ESG</h2><p>Environmental performance and sustainability reporting</p></div>
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--kpi-color:var(--brand-primary)"><div class="kpi-icon">🌿</div><div class="kpi-value">2.12 t</div><div class="kpi-label">CO₂e This Month</div><div class="kpi-delta down">▼ -3.4% vs last month</div></div>
+        <div class="kpi-card" style="--kpi-color:var(--status-blue)"><div class="kpi-icon">🎯</div><div class="kpi-value">24.8 t</div><div class="kpi-label">Annual CO₂e Budget</div><div class="kpi-delta neutral">→ 8.5% used (Jan–Mar)</div></div>
+        <div class="kpi-card" style="--kpi-color:var(--brand-accent)"><div class="kpi-icon">📉</div><div class="kpi-value">-18%</div><div class="kpi-label">vs Baseline (2023)</div><div class="kpi-delta down">▼ On track for net zero</div></div>
+        <div class="kpi-card" style="--kpi-color:var(--brand-accent2)"><div class="kpi-icon">⭐</div><div class="kpi-value">B+</div><div class="kpi-label">ESG Rating</div><div class="kpi-delta down">▼ Improving (was C)</div></div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-container">
+          <div class="chart-header"><h3>Monthly CO₂e Trend</h3><button class="chart-zoom-btn" onclick="openZoom('carbonTrend','CO₂e Trend')">⤢ Expand</button></div>
+          <div class="chart-body"><canvas id="carbonTrend"></canvas></div>
+        </div>
+        <div class="chart-container">
+          <div class="chart-header"><h3>Carbon by Disposal Route</h3></div>
+          <div class="chart-body"><canvas id="carbonByRoute"></canvas></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">📊 ESG Scorecard</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-label"><span>Scope 1 Emissions Reduction</span><span>72%</span></div><div class="progress-bar"><div class="progress-fill" style="width:72%;background:var(--brand-primary)"></div></div></div>
+        <div class="progress-bar-wrap"><div class="progress-bar-label"><span>Waste Diversion from Landfill</span><span>73%</span></div><div class="progress-bar"><div class="progress-fill" style="width:73%;background:var(--status-blue)"></div></div></div>
+        <div class="progress-bar-wrap"><div class="progress-bar-label"><span>Water Usage Efficiency</span><span>88%</span></div><div class="progress-bar"><div class="progress-fill" style="width:88%;background:var(--brand-accent)"></div></div></div>
+        <div class="progress-bar-wrap"><div class="progress-bar-label"><span>Renewable Energy Usage</span><span>45%</span></div><div class="progress-bar"><div class="progress-fill" style="width:45%;background:var(--brand-accent2)"></div></div></div>
+        <div class="progress-bar-wrap"><div class="progress-bar-label"><span>Supplier ESG Compliance</span><span>61%</span></div><div class="progress-bar"><div class="progress-fill" style="width:61%;background:var(--status-amber)"></div></div></div>
+      </div>
+    </div>
+
+    <!-- ════════════════════ REPORT ════════════════════ -->
+    <div class="page" id="page-report">
+      <div class="page-header"><h2>📋 Client Report</h2><p>Auto-generated period report ready for export</p></div>
+      <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
+        <button class="btn-primary" onclick="Toast.success('PDF Export','Report exported as PDF — check downloads.')">⬇ Export PDF</button>
+        <button class="btn-secondary" onclick="Toast.info('Excel Export','Exporting data to Excel…')">⬇ Excel</button>
+        <button class="btn-secondary" onclick="Toast.info('Email','Report sent to client@company.com')">✉ Email Report</button>
+        <button class="btn-secondary" onclick="Toast.info('Schedule','Monthly auto-send enabled.')">🕐 Schedule</button>
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">Executive Summary</div>
+        <div class="ai-insight">
+          <div class="ai-insight-icon">📝</div>
+          <div class="ai-insight-body">
+            <div class="ai-insight-label">Auto-generated · March 2026</div>
+            <div class="ai-insight-text">This period saw total food waste of 4,821 kg across 3 production lines, at a gross cost of £20,248. The diversion rate of 73% represents a 6-percentage-point improvement vs Q4 2025. Carbon emissions reduced by 3.4% month-on-month. Key action: address Line A Monday changeover waste — estimated saving £840/month.</div>
+          </div>
+        </div>
+        <div class="report-metric-row">
+          <div class="report-metric"><div class="report-metric-val">4,821 kg</div><div class="report-metric-label">Total Waste</div></div>
+          <div class="report-metric"><div class="report-metric-val">£20,248</div><div class="report-metric-label">Gross Cost</div></div>
+          <div class="report-metric"><div class="report-metric-val">£1,842</div><div class="report-metric-label">Recovered</div></div>
+          <div class="report-metric"><div class="report-metric-val">£18,406</div><div class="report-metric-label">Net Cost</div></div>
+          <div class="report-metric"><div class="report-metric-val">73%</div><div class="report-metric-label">Diversion</div></div>
+          <div class="report-metric"><div class="report-metric-val">2.12 t CO₂e</div><div class="report-metric-label">Carbon</div></div>
+        </div>
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">Station Performance</div>
+        <div class="chart-container">
+          <div class="chart-body" style="height:200px"><canvas id="reportStationChart" style="max-height:200px"></canvas></div>
+        </div>
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">Recommendations</div>
+        <div class="alert-item warning"><div class="alert-icon">🎯</div><div class="alert-body"><div class="alert-title">Priority 1: Line A Monday Protocol</div><div class="alert-text">Implement pre-shift waste check. Estimated savings: £840/month, -0.4 t CO₂e/month.</div></div></div>
+        <div class="alert-item info"><div class="alert-icon">♻️</div><div class="alert-body"><div class="alert-title">Priority 2: Expand AD Route Volume</div><div class="alert-text">Route additional 420 kg/week to AD. Revenue uplift: £189/week.</div></div></div>
+        <div class="alert-item success"><div class="alert-icon">✅</div><div class="alert-body"><div class="alert-title">Maintain: Compost Route Quality</div><div class="alert-text">Contamination below 3% — continue current protocol for premium rates.</div></div></div>
+      </div>
+    </div>
+
+    <!-- ════════════════════ MANUAL ENTRY ════════════════════ -->
+    <div class="page" id="page-manual-entry">
+      <div class="page-header"><h2>📝 Manual Entry</h2><p>Log waste events directly into ANNĀ</p></div>
+      <div class="card">
+        <div class="card-title">➕ New Waste Record</div>
+        <div class="form-grid">
+          <div class="form-group"><div class="form-label">Date</div><input type="date" class="form-input" id="meDate" value="2026-03-20"></div>
+          <div class="form-group"><div class="form-label">Station / Line</div>
+            <select class="form-select" id="meStation">
+              <option>Line A (Slicing)</option><option>Line B (Packaging)</option>
+              <option>Line C (Cooking)</option><option>Intake</option><option>Storage</option>
+            </select>
+          </div>
+          <div class="form-group"><div class="form-label">Waste (kg)</div><input type="number" class="form-input" id="meWasteKg" placeholder="e.g. 142.5" step="0.1" min="0"></div>
+          <div class="form-group"><div class="form-label">Disposal Method</div>
+            <select class="form-select" id="meDisposal">
+              <option>AD</option><option>Compost</option><option>Animal Feed</option>
+              <option>Recycling</option><option>General Waste</option><option>Landfill</option>
+            </select>
+          </div>
+          <div class="form-group"><div class="form-label">Reason Code</div>
+            <select class="form-select" id="meReason">
+              <option>OVERPRODUCTION</option><option>QUALITY_REJECTION</option><option>CHANGEOVER_LOSS</option>
+              <option>EXPIRY</option><option>EQUIPMENT_FAILURE</option><option>CONTAMINATION</option><option>OTHER</option>
+            </select>
+          </div>
+          <div class="form-group"><div class="form-label">Waste Type</div><input type="text" class="form-input" id="meType" placeholder="e.g. Peel/Trim, Offcut"></div>
+          <div class="form-group"><div class="form-label">Contamination (%)</div><input type="number" class="form-input" id="meContam" placeholder="e.g. 2.5" step="0.1" min="0" max="100"></div>
+          <div class="form-group"><div class="form-label">Moisture (%)</div><input type="number" class="form-input" id="meMoisture" placeholder="e.g. 72" step="1" min="0" max="100"></div>
+          <div class="form-group"><div class="form-label">Cost (£)</div><input type="number" class="form-input" id="meCost" placeholder="Auto-calculated if blank" step="0.01" min="0"></div>
+          <div class="form-group"><div class="form-label">Valorisation (£)</div><input type="number" class="form-input" id="meVal" placeholder="Auto-calculated if blank" step="0.01" min="0"></div>
+        </div>
+        <div class="form-group" style="margin-top:12px"><div class="form-label">Notes</div><textarea class="form-textarea" id="meNotes" placeholder="Optional notes about this waste event…"></textarea></div>
+        <div class="form-footer">
+          <button class="btn-primary" onclick="submitManualEntry()">💾 Save Record</button>
+          <button class="btn-secondary" onclick="clearManualEntry()">Clear Form</button>
+        </div>
+      </div>
+      <div class="data-table-wrap" style="margin-top:20px">
+        <div class="data-table-header"><div class="data-table-title">Recent Manual Entries</div></div>
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Station</th><th>Waste (kg)</th><th>Disposal</th><th>Reason</th><th>Cost</th></tr></thead>
+          <tbody id="manualEntryLog"><tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px">No manual entries yet — add your first record above</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ════════════════════ SETTINGS ════════════════════ -->
+    <div class="page" id="page-settings">
+      <div class="page-header"><h2>⚙️ Settings</h2><p>Configure ANNĀ platform preferences</p></div>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab(this,'settings','tab-general')">🏢 General</button>
+        <button class="tab-btn" onclick="switchTab(this,'settings','tab-data')">📊 Data</button>
+        <button class="tab-btn" onclick="switchTab(this,'settings','tab-alerts')">🔔 Alerts</button>
+        <button class="tab-btn" onclick="switchTab(this,'settings','tab-profile')">👤 Profile</button>
+        <button class="tab-btn" onclick="switchTab(this,'settings','tab-integrations')">🔌 Integrations</button>
+      </div>
+      <div class="tab-panel active" id="settings-tab-general">
+        <div class="settings-section">
+          <div class="settings-section-title">Organisation</div>
+          <div class="card" style="margin-bottom:0">
+            <div class="form-grid">
+              <div class="form-group"><div class="form-label">Organisation Name</div><input class="form-input" value="Agri-Foods Ltd"></div>
+              <div class="form-group"><div class="form-label">Sector</div>
+                <select class="form-select">
+                  <option selected>Manufacturing</option><option>Retail</option><option>Restaurant</option><option>Hospital</option>
+                </select>
+              </div>
+              <div class="form-group"><div class="form-label">Currency</div>
+                <select class="form-select"><option selected>GBP (£)</option><option>EUR (€)</option><option>USD ($)</option></select>
+              </div>
+              <div class="form-group"><div class="form-label">Financial Year Start</div>
+                <select class="form-select"><option selected>April</option><option>January</option><option>July</option></select>
+              </div>
+              <div class="form-group"><div class="form-label">Cost per kg (£)</div><input class="form-input" type="number" value="4.20" step="0.01"></div>
+              <div class="form-group"><div class="form-label">Target Diversion Rate (%)</div><input class="form-input" type="number" value="80"></div>
+            </div>
+            <div class="form-footer">
+              <button class="btn-primary" onclick="Toast.success('Settings Saved','Organisation settings updated successfully.')">Save Changes</button>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">Appearance</div>
+          <div class="settings-row"><div><div class="settings-row-label">Dark Mode</div><div class="settings-row-desc">Use dark theme across the platform</div></div><div class="settings-row-ctrl"><div class="toggle-switch on" onclick="toggleTheme()"></div></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">Compact Sidebar</div><div class="settings-row-desc">Collapse sidebar to icons only</div></div><div class="settings-row-ctrl"><div class="toggle-switch" id="compactToggle" onclick="toggleCompactSidebar()"></div></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">Animation Effects</div><div class="settings-row-desc">Enable chart and page transition animations</div></div><div class="settings-row-ctrl"><div class="toggle-switch on"></div></div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="settings-tab-data">
+        <div class="settings-section">
+          <div class="settings-section-title">Data Management</div>
+          <div class="settings-row"><div><div class="settings-row-label">Auto-refresh interval</div><div class="settings-row-desc">How often to poll for new data</div></div><div class="settings-row-ctrl"><select class="form-select" style="width:120px"><option>30 seconds</option><option selected>1 minute</option><option>5 minutes</option></select></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">Data retention</div><div class="settings-row-desc">How long to keep historical records</div></div><div class="settings-row-ctrl"><select class="form-select" style="width:120px"><option>6 months</option><option selected>1 year</option><option>3 years</option><option>Forever</option></select></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">Default date format</div></div><div class="settings-row-ctrl"><select class="form-select" style="width:120px"><option selected>DD/MM/YYYY</option><option>MM/DD/YYYY</option><option>YYYY-MM-DD</option></select></div></div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">Import / Export</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn-sm primary" onclick="openUploadModal()">📂 Import Data</button>
+            <button class="btn-sm" onclick="Toast.info('Export','Exporting all data to CSV…')">⬇ Export All CSV</button>
+            <button class="btn-sm" onclick="Toast.info('Backup','Full backup created.')">💾 Create Backup</button>
+            <button class="btn-sm" style="border-color:var(--status-red);color:var(--status-red)" onclick="if(confirm('Reset all data? This cannot be undone.'))Toast.warning('Reset','All demo data reset.')">🗑️ Reset Data</button>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel" id="settings-tab-alerts">
+        <div class="settings-section">
+          <div class="settings-section-title">Alert Thresholds</div>
+          <div class="settings-row"><div><div class="settings-row-label">Daily waste spike alert</div><div class="settings-row-desc">Alert when daily waste exceeds threshold</div></div><div class="settings-row-ctrl" style="display:flex;align-items:center;gap:8px"><input class="form-input" type="number" value="300" style="width:80px"> <span style="font-size:12px;color:var(--text-muted)">kg/day</span></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">Contamination alert</div><div class="settings-row-desc">Alert when contamination exceeds %</div></div><div class="settings-row-ctrl" style="display:flex;align-items:center;gap:8px"><input class="form-input" type="number" value="5" style="width:80px"> <span style="font-size:12px;color:var(--text-muted)">%</span></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">Cost overrun alert</div><div class="settings-row-desc">Alert when monthly cost exceeds budget</div></div><div class="settings-row-ctrl" style="display:flex;align-items:center;gap:8px"><input class="form-input" type="number" value="25000" style="width:100px"> <span style="font-size:12px;color:var(--text-muted)">£/month</span></div></div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">Notification Channels</div>
+          <div class="settings-row"><div><div class="settings-row-label">In-app notifications</div></div><div class="settings-row-ctrl"><div class="toggle-switch on"></div></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">Email notifications</div><div class="settings-row-desc">admin@anna-platform.io</div></div><div class="settings-row-ctrl"><div class="toggle-switch on"></div></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">Slack integration</div></div><div class="settings-row-ctrl"><div class="toggle-switch"></div></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">Weekly digest email</div></div><div class="settings-row-ctrl"><div class="toggle-switch on"></div></div></div>
+        </div>
+      </div>
+      <div class="tab-panel" id="settings-tab-profile">
+        <div class="card">
+          <div class="card-title">👤 Profile Information</div>
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+            <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--brand-primary),var(--brand-accent2));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;box-shadow:0 0 20px rgba(16,185,129,0.3)">A</div>
+            <div>
+              <div style="font-size:16px;font-weight:600;color:var(--text-primary)">Admin User</div>
+              <div style="font-size:12px;color:var(--text-muted)">admin@anna-platform.io</div>
+              <div style="font-size:11px;color:var(--brand-primary);margin-top:4px">⭐ Pro Plan — expires Dec 2026</div>
+            </div>
+            <button class="btn-sm" style="margin-left:auto" onclick="Toast.info('Avatar','Avatar upload coming soon.')">📷 Change Photo</button>
+          </div>
+          <div class="form-grid">
+            <div class="form-group"><div class="form-label">First Name</div><input class="form-input" value="Admin"></div>
+            <div class="form-group"><div class="form-label">Last Name</div><input class="form-input" value="User"></div>
+            <div class="form-group"><div class="form-label">Email</div><input class="form-input" type="email" value="admin@anna-platform.io"></div>
+            <div class="form-group"><div class="form-label">Phone</div><input class="form-input" value="+44 7700 900 000"></div>
+            <div class="form-group"><div class="form-label">Job Title</div><input class="form-input" value="Sustainability Manager"></div>
+            <div class="form-group"><div class="form-label">Organisation</div><input class="form-input" value="Agri-Foods Ltd"></div>
+          </div>
+          <div class="form-footer">
+            <button class="btn-primary" onclick="Toast.success('Profile Updated','Your profile has been saved.')">Save Profile</button>
+            <button class="btn-secondary" onclick="Toast.info('Password','Password reset email sent to admin@anna-platform.io')">🔐 Change Password</button>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel" id="settings-tab-integrations">
+        <div class="settings-section">
+          <div class="settings-section-title">Connected Integrations</div>
+          <div class="settings-row"><div><div class="settings-row-label">🔗 ERP System (SAP)</div><div class="settings-row-desc">Auto-import waste records from SAP</div></div><div class="settings-row-ctrl"><span class="status-pill green">● Connected</span></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">📊 Power BI</div><div class="settings-row-desc">Push ANNĀ data to Power BI dashboards</div></div><div class="settings-row-ctrl"><button class="btn-sm primary" onclick="Toast.success('Connected','Power BI integration enabled.')">Connect</button></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">💬 Slack</div><div class="settings-row-desc">Receive alerts in your Slack workspace</div></div><div class="settings-row-ctrl"><button class="btn-sm" onclick="Toast.info('Slack','Slack OAuth flow initiated…')">Connect</button></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">✉ Microsoft Teams</div><div class="settings-row-desc">Weekly digests via Teams</div></div><div class="settings-row-ctrl"><button class="btn-sm" onclick="Toast.info('Teams','Teams integration coming Q2 2026.')">Coming Soon</button></div></div>
+          <div class="settings-row"><div><div class="settings-row-label">🌐 REST API</div><div class="settings-row-desc">Access ANNĀ data via REST API</div></div><div class="settings-row-ctrl"><button class="btn-sm" onclick="Toast.info('API Key','Your API key: anna_pk_demo_xxxx8f3a')">View Key</button></div></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div><!-- end main-wrapper -->
+</div><!-- end app-shell -->
+
+<!-- ═══════════════════════════════════════════════════════════ JS ═══ -->
+<script>
+'use strict';
+
+/* ── DEMO DATA ─────────────────────────────────────────────────────── */
+const DEMO_DATA = (() => {
+  const stations = ['Line A (Slicing)','Line B (Packaging)','Line C (Cooking)','Intake','Storage'];
+  const disposals = ['AD','Compost','Animal Feed','Recycling','General Waste','Landfill'];
+  const reasons = ['OVERPRODUCTION','QUALITY_REJECTION','CHANGEOVER_LOSS','EXPIRY','EQUIPMENT_FAILURE','CONTAMINATION'];
+  const types = ['Peel/Trim','Offcut','Process Loss','Expired Product','Contamination','Overruns'];
+  const data = [];
+  for (let i = 0; i < 90; i++) {
+    const d = new Date('2026-01-01'); d.setDate(d.getDate() + i);
+    const waste_kg = 80 + Math.random() * 220 + (d.getDay()===1?80:0);
+    const station = stations[Math.floor(Math.random()*stations.length)];
+    const disposal = disposals[Math.floor(Math.random()*disposals.length)];
+    const reason = reasons[Math.floor(Math.random()*reasons.length)];
+    const waste_type = types[Math.floor(Math.random()*types.length)];
+    const contamination = 1 + Math.random() * 7;
+    const moisture = 65 + Math.random() * 20;
+    const cost = waste_kg * 4.20;
+    const valRates = {AD:45,Compost:25,'Animal Feed':120,Recycling:15};
+    const valorisation = (waste_kg/1000) * (valRates[disposal]||0);
+    const carbon = (waste_kg * 0.44) / 1000;
+    data.push({ date: d, waste_kg: Math.round(waste_kg*10)/10, station, disposal, reason, waste_type, contamination: Math.round(contamination*10)/10, moisture: Math.round(moisture*10)/10, cost: Math.round(cost*100)/100, valorisation: Math.round(valorisation*100)/100, carbon_co2e: Math.round(carbon*1000)/1000, grade: contamination<2?'Premium':contamination<5?'Standard':'Below Spec', net_cost: Math.round((cost-valorisation)*100)/100 });
+  }
+  return data;
+})();
+
+const state = {
+  data: DEMO_DATA,
+  sector: 'Manufacturing',
+  currentPage: 'dashboard',
+  charts: {},
+  sidebarCollapsed: false,
+};
+
+/* ── NAVIGATION ────────────────────────────────────────────────────── */
+const pageTitles = {
+  dashboard: { title: 'Dashboard', sub: 'Food Waste Intelligence Overview' },
+  analytics: { title: 'Analytics', sub: 'Deep-dive waste intelligence' },
+  transactions: { title: 'Transactions', sub: 'All waste records and disposal events' },
+  valorisation: { title: 'Valorisation', sub: 'Waste recovery route optimisation' },
+  predictions: { title: 'AI Predictions', sub: 'Machine learning forecasts' },
+  carbon: { title: 'Carbon & ESG', sub: 'Environmental performance tracking' },
+  report: { title: 'Client Report', sub: 'Auto-generated period report' },
+  'manual-entry': { title: 'Manual Entry', sub: 'Log waste events directly' },
+  settings: { title: 'Settings', sub: 'Platform configuration' },
+};
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const el = document.getElementById('page-' + page);
+  if (el) { el.classList.add('active'); el.scrollTop = 0; }
+  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+  const meta = pageTitles[page] || { title: page, sub: '' };
+  document.getElementById('pageTitle').textContent = meta.title;
+  document.getElementById('pageSubtitle').textContent = meta.sub;
+  state.currentPage = page;
+  setTimeout(() => renderPage(page), 50);
+}
+
+document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+  item.addEventListener('click', () => navigate(item.dataset.page));
+});
+
+/* ── SIDEBAR TOGGLE ────────────────────────────────────────────────── */
+document.getElementById('sidebarToggle').addEventListener('click', () => {
+  const sb = document.getElementById('sidebar');
+  sb.classList.toggle('collapsed');
+  state.sidebarCollapsed = sb.classList.contains('collapsed');
+  document.getElementById('compactToggle')?.classList.toggle('on', state.sidebarCollapsed);
+});
+
+function toggleCompactSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.classList.toggle('collapsed');
+  state.sidebarCollapsed = sb.classList.contains('collapsed');
+}
+
+/* ── PROFILE DROPDOWN ──────────────────────────────────────────────── */
+function toggleProfileDropdown() {
+  const dd = document.getElementById('profileDropdown');
+  dd.classList.toggle('open');
+  closeNotifPanel();
+  closeSectorDropdown();
+}
+function closeProfileDropdown() {
+  document.getElementById('profileDropdown').classList.remove('open');
+}
+document.addEventListener('click', e => {
+  if (!document.getElementById('profileBtnWrap').contains(e.target)) closeProfileDropdown();
+});
+
+/* ── SECTOR DROPDOWN ───────────────────────────────────────────────── */
+function toggleSectorDropdown() {
+  document.getElementById('sectorDropdown').classList.toggle('open');
+  document.getElementById('sectorOverlay').classList.toggle('open');
+}
+function closeSectorDropdown() {
+  document.getElementById('sectorDropdown').classList.remove('open');
+  document.getElementById('sectorOverlay').classList.remove('open');
+}
+function setSector(el) {
+  const sector = el.dataset.sector;
+  const icon = el.dataset.icon;
+  state.sector = sector;
+  document.getElementById('sectorPillIcon').textContent = icon;
+  document.getElementById('sectorPillLabel').textContent = sector;
+  document.getElementById('sidebarSectorLabel').textContent = icon + ' ' + sector;
+  document.querySelectorAll('.sector-drop-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  closeSectorDropdown();
+  Toast.info('Sector Changed', `Now viewing: ${sector}`);
+}
+
+/* ── NOTIFICATION PANEL ────────────────────────────────────────────── */
+const notifStore = { items: [], filter: 'all', nextId: 1 };
+const notifPanel = document.getElementById('notifPanel');
+const notifOverlay = document.getElementById('notifOverlay');
+const alertBadge = document.getElementById('alertBadge');
+const alertCount = document.getElementById('alertCount');
+
+function openNotifPanel() { notifPanel.classList.add('open'); notifOverlay.classList.add('open'); alertBadge.setAttribute('aria-expanded','true'); renderNotifs(); }
+function closeNotifPanel() { notifPanel.classList.remove('open'); notifOverlay.classList.remove('open'); alertBadge.setAttribute('aria-expanded','false'); }
+function toggleNotifPanel() { notifPanel.classList.contains('open') ? closeNotifPanel() : openNotifPanel(); }
+
+alertBadge.addEventListener('click', e => { e.stopPropagation(); toggleNotifPanel(); closeProfileDropdown(); });
+notifOverlay.addEventListener('click', closeNotifPanel);
+document.addEventListener('keydown', e => { if(e.key==='Escape') { closeNotifPanel(); closeProfileDropdown(); closeSectorDropdown(); closeZoom(); } });
+
+function addNotif({ type='info', icon='🔔', title, text }) {
+  if (!title) return;
+  if (notifStore.items.find(n => n.title === title && Date.now()-n.time < 180000)) return;
+  notifStore.items.unshift({ id: notifStore.nextId++, type, icon, title, text: text||'', time: Date.now(), unread: true });
+  if (notifStore.items.length > 50) notifStore.items.length = 50;
+  updateNotifBadge();
+  if (notifPanel.classList.contains('open')) renderNotifs();
+}
+
+function updateNotifBadge() {
+  const unread = notifStore.items.filter(n=>n.unread).length;
+  const total = notifStore.items.length;
+  alertCount.textContent = unread > 99 ? '99+' : String(unread);
+  alertCount.classList.toggle('hidden', unread === 0);
+  alertBadge.classList.toggle('has-critical', notifStore.items.some(n=>n.type==='critical'&&n.unread));
+  document.getElementById('notifTotalBadge').textContent = String(total);
+  document.getElementById('notifTotalBadge').className = 'notif-total-badge' + (total===0?' zero':'');
+  const counts = {all:total,critical:0,warning:0,info:0,success:0};
+  notifStore.items.forEach(n => { if(n.type in counts) counts[n.type]++; });
+  Object.entries(counts).forEach(([k,v]) => { const el=document.getElementById('fc-'+k); if(el) el.textContent=String(v); });
+  document.getElementById('pdsAlerts').textContent = String(unread);
+}
+
+function timeAgo(ts) {
+  const s = Math.floor((Date.now()-ts)/1000);
+  if (s < 60) return 'Just now';
+  if (s < 3600) return `${Math.floor(s/60)}m ago`;
+  if (s < 86400) return `${Math.floor(s/3600)}h ago`;
+  return new Date(ts).toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function renderNotifs() {
+  const list = document.getElementById('notifList');
+  const items = notifStore.filter==='all' ? notifStore.items : notifStore.items.filter(n=>n.type===notifStore.filter);
+  if (!items.length) { list.innerHTML='<div class="notif-empty"><div class="notif-empty-icon">✅</div><div class="notif-empty-title">All clear</div><div class="notif-empty-sub">No notifications.</div></div>'; return; }
+  list.innerHTML = items.map(n => `<div class="notif-item type-${esc(n.type)}${n.unread?' unread':''}" data-id="${n.id}" tabindex="0">
+    <div class="notif-icon-wrap">${esc(n.icon)}</div>
+    <div class="notif-body"><div class="notif-item-title">${esc(n.title)}</div><div class="notif-item-text">${esc(n.text)}</div><div class="notif-item-time">${timeAgo(n.time)}</div></div>
+    <div class="notif-unread-dot"></div>
+    <button class="notif-dismiss" data-id="${n.id}" title="Dismiss">✕</button>
+  </div>`).join('');
+  list.querySelectorAll('.notif-dismiss').forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); const id=Number(btn.dataset.id); notifStore.items=notifStore.items.filter(n=>n.id!==id); updateNotifBadge(); renderNotifs(); }));
+  list.querySelectorAll('.notif-item').forEach(el => el.addEventListener('click', () => { const n=notifStore.items.find(x=>x.id===Number(el.dataset.id)); if(n){n.unread=false;updateNotifBadge();renderNotifs();} }));
+}
+
+document.querySelectorAll('.notif-filter-btn').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.notif-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); notifStore.filter = btn.dataset.filter; renderNotifs();
+}));
+document.getElementById('btnMarkAll').addEventListener('click', () => { notifStore.items.forEach(n=>n.unread=false); updateNotifBadge(); renderNotifs(); });
+document.getElementById('btnClearAll').addEventListener('click', () => {
+  const ids = new Set((notifStore.filter==='all'?notifStore.items:notifStore.items.filter(n=>n.type===notifStore.filter)).map(n=>n.id));
+  notifStore.items = notifStore.items.filter(n=>!ids.has(n.id)); updateNotifBadge(); renderNotifs();
+});
+
+/* ── TOAST SYSTEM ──────────────────────────────────────────────────── */
+const Toast = {
+  show(type, title, text, duration=4000) {
+    const icons = {success:'✅',error:'🚨',warning:'⚠️',info:'💡'};
+    const c = document.getElementById('toastContainer');
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = `<span class="toast-icon">${icons[type]||'🔔'}</span><div class="toast-body"><div class="toast-title">${title}</div>${text?`<div class="toast-text">${text}</div>`:''}</div><button class="toast-close" onclick="this.closest('.toast').remove()">✕</button>`;
+    c.appendChild(t);
+    setTimeout(() => { t.classList.add('hiding'); setTimeout(()=>t.remove(),200); }, duration);
+    // Also add to notifications
+    addNotif({ type: type==='error'?'critical':type, icon: icons[type]||'🔔', title, text });
+  },
+  success: (t,x) => Toast.show('success',t,x),
+  error:   (t,x) => Toast.show('error',t,x),
+  warning: (t,x) => Toast.show('warning',t,x),
+  info:    (t,x) => Toast.show('info',t,x),
+};
+window.Toast = Toast;
+
+/* ── THEME TOGGLE ──────────────────────────────────────────────────── */
+let isDark = true;
+function toggleTheme() {
+  isDark = !isDark;
+  document.getElementById('themeToggle').classList.toggle('on', isDark);
+  if (!isDark) {
+    document.documentElement.style.setProperty('--bg-page','#f0f2f5');
+    document.documentElement.style.setProperty('--bg-card','#ffffff');
+    document.documentElement.style.setProperty('--bg-card2','#f8f9fa');
+    document.documentElement.style.setProperty('--bg-elevated','#e8eaed');
+    document.documentElement.style.setProperty('--text-primary','#1a1a2e');
+    document.documentElement.style.setProperty('--text-secondary','#495057');
+    document.documentElement.style.setProperty('--text-muted','#adb5bd');
+    document.documentElement.style.setProperty('--border-light','rgba(0,0,0,0.08)');
+    document.documentElement.style.setProperty('--border-medium','rgba(0,0,0,0.15)');
+  } else {
+    document.documentElement.style.setProperty('--bg-page','#0d1117');
+    document.documentElement.style.setProperty('--bg-card','#161b22');
+    document.documentElement.style.setProperty('--bg-card2','#1c2128');
+    document.documentElement.style.setProperty('--bg-elevated','#21262d');
+    document.documentElement.style.setProperty('--text-primary','#e6edf3');
+    document.documentElement.style.setProperty('--text-secondary','#8b949e');
+    document.documentElement.style.setProperty('--text-muted','#484f58');
+    document.documentElement.style.setProperty('--border-light','rgba(255,255,255,0.06)');
+    document.documentElement.style.setProperty('--border-medium','rgba(255,255,255,0.12)');
+  }
+  Toast.info('Theme', isDark ? 'Dark mode enabled' : 'Light mode enabled');
+}
+
+/* ── TAB SWITCHING ─────────────────────────────────────────────────── */
+function switchTab(btn, pageId, tabId) {
+  const page = document.getElementById('page-' + pageId);
+  if (!page) return;
+  page.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  page.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  const panel = document.getElementById(pageId + '-' + tabId);
+  if (panel) { panel.classList.add('active'); renderTabCharts(pageId, tabId); }
+}
+
+/* ── CHART HELPERS ─────────────────────────────────────────────────── */
+const CHART_COLORS = ['#00b894','#fdcb6e','#6c5ce7','#fd79a8','#74b9ff','#a29bfe','#55efc4','#ffeaa7'];
+const CHART_DEFAULTS = {
+  responsive: true, maintainAspectRatio: true,
+  plugins: { legend: { labels: { color: '#8b949e', font: { family:'DM Sans', size:11 }, boxWidth:10 } }, tooltip: { backgroundColor:'#1c2128', borderColor:'rgba(255,255,255,0.1)', borderWidth:1, titleColor:'#e6edf3', bodyColor:'#8b949e', padding:10, cornerRadius:8, mode:'index', intersect:false } },
+  scales: { x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#484f58',font:{family:'DM Sans',size:10}} }, y: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#484f58',font:{family:'DM Sans',size:10}} } }
+};
+
+function makeChart(id, config) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return null;
+  const existing = Chart.getChart(canvas);
+  if (existing) existing.destroy();
+  const chart = new Chart(canvas, config);
+  state.charts[id] = chart;
+  return chart;
+}
+
+function last30Labels() {
+  const labels = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    labels.push(d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}));
+  }
+  return labels;
+}
+
+function last30Data() {
+  return Array.from({length:30}, () => 80 + Math.random() * 220);
+}
+
+/* ── RENDER PAGES ──────────────────────────────────────────────────── */
+function renderPage(page) {
+  switch(page) {
+    case 'dashboard':   renderDashboard(); break;
+    case 'analytics':   renderAnalytics(); break;
+    case 'transactions': renderTransactions(); break;
+    case 'valorisation': renderValorisation(); break;
+    case 'predictions': renderPredictions(); break;
+    case 'carbon':      renderCarbon(); break;
+    case 'report':      renderReport(); break;
+  }
+}
+
+function renderDashboard() {
+  const labels = last30Labels();
+  const data30 = last30Data();
+  
+  // KPI from data
+  const d = state.data;
+  const total_waste = d.reduce((s,r)=>s+r.waste_kg,0);
+  const total_cost  = d.reduce((s,r)=>s+r.cost,0);
+  const total_val   = d.reduce((s,r)=>s+r.valorisation,0);
+  const total_carbon= d.reduce((s,r)=>s+r.carbon_co2e,0);
+  const landfill = d.filter(r=>r.disposal==='Landfill').reduce((s,r)=>s+r.waste_kg,0);
+  const diversion = total_waste ? Math.round((1-landfill/total_waste)*100) : 73;
+
+  document.getElementById('kpiTotalWaste').textContent = total_waste.toLocaleString(undefined,{maximumFractionDigits:0});
+  document.getElementById('kpiTotalCost').textContent = '£' + total_cost.toLocaleString(undefined,{maximumFractionDigits:0});
+  document.getElementById('kpiValorisation').textContent = '£' + total_val.toLocaleString(undefined,{maximumFractionDigits:0});
+  document.getElementById('kpiCarbon').textContent = total_carbon.toFixed(2) + ' t';
+  document.getElementById('kpiDiversion').textContent = diversion + '%';
+  document.getElementById('kpiNetCost').textContent = '£' + (total_cost-total_val).toLocaleString(undefined,{maximumFractionDigits:0});
+
+  // Trend chart
+  makeChart('dashTrend', { type:'line', data:{ labels, datasets:[{
+    label:'Waste kg', data: data30, borderColor:'#00b894', backgroundColor:'rgba(16,185,129,0.1)',
+    fill:true, tension:0.4, pointRadius:2, pointBackgroundColor:'#00b894'
+  }]}, options:{...CHART_DEFAULTS} });
+
+  // Disposal pie
+  const disposalGroups = {};
+  d.forEach(r => { disposalGroups[r.disposal] = (disposalGroups[r.disposal]||0)+r.waste_kg; });
+  makeChart('dashDisposal', { type:'doughnut', data:{ labels:Object.keys(disposalGroups), datasets:[{
+    data:Object.values(disposalGroups), backgroundColor:CHART_COLORS, borderWidth:0
+  }]}, options:{ responsive:true, maintainAspectRatio:true, plugins:{ legend:CHART_DEFAULTS.plugins.legend, tooltip:CHART_DEFAULTS.plugins.tooltip }, cutout:'60%' } });
+
+  // Station bar
+  const stationGroups = {};
+  d.forEach(r => { stationGroups[r.station] = (stationGroups[r.station]||0)+r.waste_kg; });
+  makeChart('dashStation', { type:'bar', data:{ labels:Object.keys(stationGroups), datasets:[{
+    label:'Waste kg', data:Object.values(stationGroups), backgroundColor:CHART_COLORS, borderRadius:4, borderWidth:0
+  }]}, options:{...CHART_DEFAULTS, plugins:{...CHART_DEFAULTS.plugins, legend:{display:false}}} });
+
+  // Reason bar
+  const reasonGroups = {};
+  d.forEach(r => { reasonGroups[r.reason] = (reasonGroups[r.reason]||0)+r.waste_kg; });
+  const rLabels = Object.keys(reasonGroups).map(l=>l.replace(/_/g,' '));
+  makeChart('dashReason', { type:'bar', data:{ labels:rLabels, datasets:[{
+    label:'Waste kg', data:Object.values(reasonGroups), backgroundColor:'rgba(129,140,248,0.7)', borderRadius:4, borderWidth:0
+  }]}, options:{...CHART_DEFAULTS, indexAxis:'y', plugins:{...CHART_DEFAULTS.plugins, legend:{display:false}}} });
+}
+
+function renderAnalytics() {
+  const labels = last30Labels();
+  // Weekly aggregated
+  const weekLabels = ['W1 Jan','W2 Jan','W3 Jan','W4 Jan','W1 Feb','W2 Feb','W3 Feb','W4 Feb','W1 Mar','W2 Mar','W3 Mar','W4 Mar'];
+  makeChart('analyticsWeekly', { type:'line', data:{ labels:weekLabels, datasets:[
+    { label:'Line A', data:weekLabels.map(()=>300+Math.random()*300), borderColor:'#00b894', backgroundColor:'rgba(16,185,129,0.05)', fill:true, tension:0.4, pointRadius:3 },
+    { label:'Line B', data:weekLabels.map(()=>200+Math.random()*250), borderColor:'#fdcb6e', backgroundColor:'rgba(253,203,110,0.05)', fill:true, tension:0.4, pointRadius:3 },
+    { label:'Line C', data:weekLabels.map(()=>150+Math.random()*200), borderColor:'#6c5ce7', backgroundColor:'rgba(129,140,248,0.05)', fill:true, tension:0.4, pointRadius:3 },
+  ]}, options:{...CHART_DEFAULTS} });
+
+  makeChart('analyticsCostKg', { type:'line', data:{ labels, datasets:[{
+    label:'£/kg', data:labels.map(()=>3.8+Math.random()*1.2), borderColor:'#fdcb6e', tension:0.4, fill:false, pointRadius:2
+  }]}, options:{...CHART_DEFAULTS} });
+
+  makeChart('analyticsContam', { type:'line', data:{ labels, datasets:[{
+    label:'Contamination %', data:labels.map(()=>1+Math.random()*7), borderColor:'#f85149', tension:0.4, fill:false, pointRadius:2
+  }]}, options:{...CHART_DEFAULTS} });
+
+  makeChart('analyticsDiversion', { type:'bar', data:{ labels, datasets:[{
+    label:'Diversion %', data:labels.map(()=>55+Math.random()*35), backgroundColor:'rgba(16,185,129,0.5)', borderRadius:2, borderWidth:0
+  }]}, options:{...CHART_DEFAULTS} });
+
+  // Breakdown tab
+  makeChart('analyticsWasteType', { type:'pie', data:{ labels:['Peel/Trim','Offcut','Process Loss','Expired','Contamination'], datasets:[{
+    data:[35,22,18,15,10], backgroundColor:CHART_COLORS, borderWidth:0
+  }]}, options:{responsive:true,maintainAspectRatio:true,plugins:{legend:CHART_DEFAULTS.plugins.legend,tooltip:CHART_DEFAULTS.plugins.tooltip}} });
+
+  makeChart('analyticsCostDist', { type:'doughnut', data:{ labels:['Labour','Disposal Fees','Lost Product','Transport','Admin'], datasets:[{
+    data:[40,25,20,10,5], backgroundColor:CHART_COLORS, borderWidth:0
+  }]}, options:{responsive:true,maintainAspectRatio:true,plugins:{legend:CHART_DEFAULTS.plugins.legend,tooltip:CHART_DEFAULTS.plugins.tooltip},cutout:'55%'} });
+
+  // Heatmap
+  buildHeatmap();
+
+  // Comparison
+  const months = ['Jan','Feb','Mar','Apr','May','Jun'];
+  makeChart('analyticsCompare', { type:'bar', data:{ labels:months, datasets:[
+    { label:'2025', data:[4200,3800,4500,3900,4100,3700], backgroundColor:'rgba(255,255,255,0.1)', borderRadius:4 },
+    { label:'2026', data:[3800,3600,4100,null,null,null], backgroundColor:'rgba(16,185,129,0.6)', borderRadius:4 },
+    { label:'Target', data:[3500,3500,3500,3500,3500,3500], type:'line', borderColor:'#fdcb6e', borderDash:[5,5], pointRadius:0, fill:false },
+  ]}, options:{...CHART_DEFAULTS} });
+}
+
+function buildHeatmap() {
+  const wrap = document.getElementById('heatmapWrap');
+  if (!wrap) return;
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const hours = Array.from({length:12}, (_,i) => `${6+i}:00`);
+  const maxVal = 300;
+  let html = `<div style="display:grid;grid-template-columns:40px repeat(12,1fr);gap:2px;margin-top:8px">`;
+  html += `<div></div>` + hours.map(h=>`<div style="font-size:9px;color:var(--text-muted);text-align:center">${h}</div>`).join('');
+  days.forEach(d => {
+    html += `<div style="font-size:10px;color:var(--text-muted);display:flex;align-items:center">${d}</div>`;
+    hours.forEach(() => {
+      const val = Math.random() * maxVal;
+      const alpha = val / maxVal;
+      html += `<div class="heatmap-cell" style="background:rgba(16,185,129,${(alpha*0.8+0.05).toFixed(2)});border-radius:3px;height:22px;" title="${Math.round(val)} kg"></div>`;
+    });
+  });
+  html += `</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:10px;color:var(--text-muted)"><span>Low</span><div style="width:80px;height:6px;background:linear-gradient(90deg,rgba(16,185,129,0.1),rgba(16,185,129,0.9));border-radius:3px"></div><span>High</span></div>`;
+  wrap.innerHTML = html;
+}
+
+function renderTabCharts(pageId, tabId) {
+  const key = pageId + '-' + tabId;
+  if (key === 'analytics-tab-breakdown') { setTimeout(() => { renderAnalytics(); }, 100); }
+}
+
+function renderTransactions() {
+  const tbody = document.getElementById('txTableBody');
+  const rows = state.data.slice(0, 24);
+  tbody.innerHTML = rows.map(r => `<tr>
+    <td>${r.date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</td>
+    <td>${r.station}</td>
+    <td><strong>${r.waste_kg}</strong></td>
+    <td><span class="status-pill ${['AD','Compost','Animal Feed','Recycling'].includes(r.disposal)?'green':r.disposal==='Landfill'?'red':'amber'}">${r.disposal}</span></td>
+    <td style="font-size:10px;color:var(--text-secondary)">${r.reason.replace(/_/g,' ')}</td>
+    <td>£${r.cost.toFixed(2)}</td>
+    <td style="color:var(--brand-primary)">£${r.valorisation.toFixed(2)}</td>
+    <td><span class="status-pill ${r.contamination<3?'green':r.contamination<5?'amber':'red'}">${r.contamination}%</span></td>
+    <td><span class="status-pill ${r.grade==='Premium'?'green':r.grade==='Standard'?'blue':'red'}">${r.grade}</span></td>
+  </tr>`).join('');
+}
+
+function filterTransactions(q) {
+  const tbody = document.getElementById('txTableBody');
+  const rows = state.data.filter(r => {
+    const s = q.toLowerCase();
+    return r.station.toLowerCase().includes(s) || r.disposal.toLowerCase().includes(s) || r.reason.toLowerCase().includes(s);
+  }).slice(0,24);
+  tbody.innerHTML = rows.map(r => `<tr>
+    <td>${r.date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</td>
+    <td>${r.station}</td><td><strong>${r.waste_kg}</strong></td>
+    <td><span class="status-pill ${['AD','Compost','Animal Feed','Recycling'].includes(r.disposal)?'green':r.disposal==='Landfill'?'red':'amber'}">${r.disposal}</span></td>
+    <td style="font-size:10px">${r.reason.replace(/_/g,' ')}</td>
+    <td>£${r.cost.toFixed(2)}</td><td style="color:var(--brand-primary)">£${r.valorisation.toFixed(2)}</td>
+    <td>${r.contamination}%</td><td><span class="status-pill ${r.grade==='Premium'?'green':'blue'}">${r.grade}</span></td>
+  </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:20px">No results found</td></tr>';
+}
+
+function renderValorisation() {
+  const methods = [
+    { icon:'⚡', name:'Anaerobic Digestion', rate:'£45/t', vol:'1,200 kg', rev:'£54.00', badge:'Best Route', cls:'green' },
+    { icon:'🌱', name:'Compost', rate:'£25/t', vol:'820 kg', rev:'£20.50', badge:'Stable', cls:'blue' },
+    { icon:'🐾', name:'Animal Feed', rate:'£120/t', vol:'280 kg', rev:'£33.60', badge:'Premium', cls:'green' },
+    { icon:'♻️', name:'Recycling', rate:'£15/t', vol:'620 kg', rev:'£9.30', badge:'Growing', cls:'amber' },
+    { icon:'🗑️', name:'Landfill', rate:'-£80/t', vol:'1,300 kg', rev:'-£104.00', badge:'Minimise', cls:'red' },
+    { icon:'🔥', name:'General Waste', rate:'-£60/t', vol:'601 kg', rev:'-£36.06', badge:'Avoid', cls:'red' },
+  ];
+  document.getElementById('valMethodGrid').innerHTML = methods.map(m => `<div class="val-method-card" onclick="Toast.info('Route Detail','${m.name}: ${m.rate} — ${m.vol} this period')">
+    <div class="val-method-icon">${m.icon}</div>
+    <div class="val-method-name">${m.name}</div>
+    <div class="val-method-rate">${m.rate} · ${m.vol}</div>
+    <div class="val-method-badge"><span class="status-pill ${m.cls}">${m.badge}</span></div>
+    <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-top:6px">${m.rev}</div>
+  </div>`).join('');
+
+  makeChart('valRevenue', { type:'bar', data:{ labels:['AD','Compost','Animal Feed','Recycling'], datasets:[{
+    label:'Revenue £', data:[54,20.5,33.6,9.3], backgroundColor:['#00b894','#fdcb6e','#6c5ce7','#74b9ff'], borderRadius:4, borderWidth:0
+  }]}, options:{...CHART_DEFAULTS, plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}}} });
+
+  const wkLabels = ['W1','W2','W3','W4','W5','W6','W7','W8'];
+  makeChart('valTrend', { type:'line', data:{ labels:wkLabels, datasets:[
+    { label:'AD', data:wkLabels.map(()=>200+Math.random()*200), borderColor:'#00b894', tension:0.4, fill:false },
+    { label:'Compost', data:wkLabels.map(()=>100+Math.random()*150), borderColor:'#fdcb6e', tension:0.4, fill:false },
+    { label:'Animal Feed', data:wkLabels.map(()=>50+Math.random()*100), borderColor:'#6c5ce7', tension:0.4, fill:false },
+  ]}, options:{...CHART_DEFAULTS} });
+}
+
+function renderPredictions() {
+  const labels7 = Array.from({length:14}, (_,i) => { const d=new Date(); d.setDate(d.getDate()-7+i); return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}); });
+  const actual = labels7.slice(0,7).map(()=>120+Math.random()*180);
+  const forecast = [...actual.slice(-1), ...labels7.slice(7).map(()=>130+Math.random()*160)];
+  makeChart('predForecast', { type:'line', data:{ labels: labels7, datasets:[
+    { label:'Actual', data:[...actual,...Array(7).fill(null)], borderColor:'#00b894', tension:0.4, pointRadius:3 },
+    { label:'Forecast', data:[...Array(6).fill(null),...forecast], borderColor:'#6c5ce7', borderDash:[6,3], tension:0.4, pointRadius:3 },
+  ]}, options:{...CHART_DEFAULTS} });
+}
+
+function renderCarbon() {
+  const months = ['Jan','Feb','Mar','Apr (f)','May (f)','Jun (f)'];
+  makeChart('carbonTrend', { type:'line', data:{ labels:months, datasets:[
+    { label:'CO₂e (t)', data:[2.8,2.5,2.12,null,null,null], borderColor:'#00b894', backgroundColor:'rgba(16,185,129,0.1)', fill:true, tension:0.4, pointRadius:4 },
+    { label:'Forecast', data:[null,null,2.12,1.98,1.85,1.72], borderColor:'#6c5ce7', borderDash:[6,3], tension:0.4, pointRadius:4, fill:false },
+    { label:'Budget', data:[2.5,2.5,2.5,2.5,2.5,2.5], borderColor:'#fdcb6e', borderDash:[4,4], pointRadius:0, fill:false },
+  ]}, options:{...CHART_DEFAULTS} });
+
+  makeChart('carbonByRoute', { type:'bar', data:{ labels:['Landfill','General Waste','AD','Compost','Animal Feed','Recycling'], datasets:[{
+    label:'CO₂e (kg)', data:[580,420,80,40,10,5], backgroundColor:['#f85149','#fd79a8','#00b894','#fdcb6e','#6c5ce7','#74b9ff'], borderRadius:4, borderWidth:0
+  }]}, options:{...CHART_DEFAULTS, plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}}} });
+}
+
+function renderReport() {
+  const stationGroups = {};
+  state.data.forEach(r => { stationGroups[r.station] = (stationGroups[r.station]||0)+r.waste_kg; });
+  makeChart('reportStationChart', { type:'bar', data:{ labels:Object.keys(stationGroups), datasets:[{
+    label:'Total Waste (kg)', data:Object.values(stationGroups), backgroundColor:CHART_COLORS, borderRadius:4, borderWidth:0
+  }]}, options:{...CHART_DEFAULTS, plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}}} });
+}
+
+/* ── AI CHAT ───────────────────────────────────────────────────────── */
+const AI_RESPONSES = [
+  (q) => `Based on current data, ${q.toLowerCase().includes('line a') ? 'Line A contributes 38% of total waste, with spikes on Mondays correlating with changeover patterns. Recommended action: implement pre-shift waste protocol.' : 'I\'ve analysed the patterns across all stations. The top contributor is Line A (Slicing) at 38%, followed by Line B (Packaging) at 28%.'}`,
+  'Next week forecast: **1,240 kg** total waste across all lines. Confidence: 87%. Key risk: Monday spike likely +25% above daily average due to week-start changeover.',
+  'Contamination trend is rising on Line C — from 2.1% (Jan) to 4.2% (Mar). If this continues, AD route eligibility may be affected in 3–4 weeks. Recommend immediate QC review.',
+  'Valorisation optimisation: switching 420 kg/week from Landfill to AD would generate **£189/week** additional revenue and save **£33.60/week** in disposal costs. Net impact: +£222.60/week.',
+  'Carbon impact analysis: current practices generate 2.12 tCO₂e/month. By eliminating landfill usage entirely, this could reduce to **1.36 tCO₂e/month** — a 36% reduction.',
+  'Root cause analysis complete: 43% of waste attributed to OVERPRODUCTION, 22% CHANGEOVER_LOSS, 18% QUALITY_REJECTION. Addressing overproduction scheduling alone could reduce waste by ~28%.',
+];
+let aiResponseIdx = 0;
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const q = input.value.trim();
+  if (!q) return;
+  const msgs = document.getElementById('chatMessages');
+  
+  msgs.innerHTML += `<div class="chat-msg user"><div class="chat-avatar user">👤</div><div class="chat-bubble">${q}</div></div>`;
+  input.value = '';
+  
+  // Typing indicator
+  const typingId = 'typing-' + Date.now();
+  msgs.innerHTML += `<div class="chat-msg ai" id="${typingId}"><div class="chat-avatar ai">🧬</div><div class="chat-bubble"><div class="chat-typing"><span></span><span></span><span></span></div></div></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+  
+  setTimeout(() => {
+    const typingEl = document.getElementById(typingId);
+    if (typingEl) typingEl.remove();
+    const response = typeof AI_RESPONSES[aiResponseIdx] === 'function' ? AI_RESPONSES[aiResponseIdx](q) : AI_RESPONSES[aiResponseIdx];
+    aiResponseIdx = (aiResponseIdx + 1) % AI_RESPONSES.length;
+    msgs.innerHTML += `<div class="chat-msg ai"><div class="chat-avatar ai">🧬</div><div class="chat-bubble">${response.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')}</div></div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 1200 + Math.random()*800);
+}
+
+document.getElementById('chatInput')?.addEventListener('keydown', e => { if(e.key==='Enter') sendChat(); });
+
+/* ── MANUAL ENTRY ──────────────────────────────────────────────────── */
+const manualLog = [];
+function submitManualEntry() {
+  const kg = parseFloat(document.getElementById('meWasteKg').value);
+  if (!kg || kg <= 0) { Toast.error('Validation Error', 'Please enter a valid waste quantity in kg.'); return; }
+  const record = {
+    date: document.getElementById('meDate').value,
+    station: document.getElementById('meStation').value,
+    waste_kg: kg,
+    disposal: document.getElementById('meDisposal').value,
+    reason: document.getElementById('meReason').value,
+    cost: parseFloat(document.getElementById('meCost').value)||kg*4.20,
+  };
+  manualLog.unshift(record);
+  const tbody = document.getElementById('manualEntryLog');
+  tbody.innerHTML = manualLog.map(r => `<tr>
+    <td>${r.date}</td><td>${r.station}</td><td><strong>${r.waste_kg}</strong></td>
+    <td>${r.disposal}</td><td>${r.reason.replace(/_/g,' ')}</td><td>£${r.cost.toFixed(2)}</td>
+  </tr>`).join('');
+  clearManualEntry();
+  Toast.success('Record Saved', `${kg} kg logged for ${record.station} on ${record.date}.`);
+  addNotif({ type:'success', icon:'📝', title:'Manual entry logged', text:`${kg} kg · ${record.station} · ${record.disposal}` });
+}
+
+function clearManualEntry() {
+  document.getElementById('meWasteKg').value = '';
+  document.getElementById('meCost').value = '';
+  document.getElementById('meVal').value = '';
+  document.getElementById('meContam').value = '';
+  document.getElementById('meMoisture').value = '';
+  document.getElementById('meNotes').value = '';
+  document.getElementById('meType').value = '';
+}
+
+/* ── CHART ZOOM ────────────────────────────────────────────────────── */
+let zoomChart = null;
+function openZoom(chartId, title, subtitle) {
+  const src = state.charts[chartId];
+  if (!src) { Toast.info('Chart', 'Chart loading — please try again.'); return; }
+  document.getElementById('zoomTitle').textContent = title || 'Chart';
+  document.getElementById('zoomSubtitle').textContent = subtitle || '';
+  const canvas = document.getElementById('zoomCanvas');
+  if (zoomChart) { zoomChart.destroy(); zoomChart = null; }
+  const cfg = {
+    type: src.config.type,
+    data: JSON.parse(JSON.stringify(src.config.data)),
+    options: { ...src.config.options, responsive:true, maintainAspectRatio:false, animation:{duration:200} }
+  };
+  zoomChart = new Chart(canvas, cfg);
+  document.getElementById('zoomBackdrop').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeZoom() {
+  document.getElementById('zoomBackdrop').classList.remove('open');
+  document.body.style.overflow = '';
+  if (zoomChart) { zoomChart.destroy(); zoomChart = null; }
+}
+
+document.getElementById('zoomCloseBtn').addEventListener('click', closeZoom);
+document.getElementById('zoomBackdrop').addEventListener('click', e => { if(e.target===document.getElementById('zoomBackdrop')) closeZoom(); });
+document.getElementById('zoomDownloadBtn').addEventListener('click', () => {
+  if (!zoomChart) return;
+  const a = document.createElement('a');
+  a.href = zoomChart.toBase64Image('image/png',1);
+  a.download = (document.getElementById('zoomTitle').textContent||'chart').replace(/\s+/g,'_') + '.png';
+  a.click();
+});
+document.getElementById('zoomTypeLine').addEventListener('click', () => {
+  if (!zoomChart) return; zoomChart.config.type='line'; zoomChart.update();
+  document.getElementById('zoomTypeLine').classList.add('active');
+  document.getElementById('zoomTypeBar').classList.remove('active');
+});
+document.getElementById('zoomTypeBar').addEventListener('click', () => {
+  if (!zoomChart) return; zoomChart.config.type='bar'; zoomChart.update();
+  document.getElementById('zoomTypeBar').classList.add('active');
+  document.getElementById('zoomTypeLine').classList.remove('active');
+});
+document.getElementById('zoomInBtn').addEventListener('click', () => { if(zoomChart){zoomChart.options.scales.x.min=0;zoomChart.update();} });
+document.getElementById('zoomOutBtn').addEventListener('click', () => { if(zoomChart){delete zoomChart.options.scales.x.min;delete zoomChart.options.scales.x.max;zoomChart.update();} });
+document.getElementById('zoomResetBtn').addEventListener('click', () => { if(zoomChart){delete zoomChart.options.scales.x.min;delete zoomChart.options.scales.x.max;zoomChart.update();} });
+
+/* ── UPLOAD SYSTEM ─────────────────────────────────────────────────── */
+const ANNA_FIELDS = [
+  {key:'waste_kg',label:'Waste (kg)'},{key:'date',label:'Date'},{key:'station',label:'Station'},
+  {key:'disposal',label:'Disposal Method'},{key:'reason',label:'Reason Code'},
+  {key:'cost',label:'Cost (£)'},{key:'valorisation',label:'Valorisation (£)'},
+  {key:'contamination',label:'Contamination (%)'},{key:'moisture',label:'Moisture (%)'},
+];
+const FIELD_ALIASES = {
+  waste_kg:['waste_kg','waste','kg','weight','quantity','waste_kilograms','food_waste'],
+  date:['date','datetime','day','timestamp'],station:['station','line','location','area'],
+  disposal:['disposal','method','route','treatment'],reason:['reason','cause','code'],
+  cost:['cost','price','value_lost'],valorisation:['valorisation','recovery','revenue'],
+  contamination:['contamination','contam'],moisture:['moisture','humidity'],
+};
+
+let uploadRawRows=[], uploadHeaders=[], uploadColTypes={}, uploadColMapping={}, uploadFileName='';
+
+function openUploadModal() { document.getElementById('uploadBackdrop').classList.add('open'); }
+function closeUploadModal() { document.getElementById('uploadBackdrop').classList.remove('open'); }
+
+document.getElementById('uploadCloseBtn').addEventListener('click', closeUploadModal);
+document.getElementById('uploadBackdrop').addEventListener('click', e => { if(e.target===document.getElementById('uploadBackdrop')) closeUploadModal(); });
+document.getElementById('topbarFileInput').addEventListener('change', e => { const f=e.target.files[0]; if(f){openUploadModal();handleUploadFile(f);} e.target.value=''; });
+document.getElementById('uploadDropZone').addEventListener('dragover', e => { e.preventDefault(); document.getElementById('uploadDropZone').classList.add('drag-over'); });
+document.getElementById('uploadDropZone').addEventListener('dragleave', () => document.getElementById('uploadDropZone').classList.remove('drag-over'));
+document.getElementById('uploadDropZone').addEventListener('drop', e => { e.preventDefault(); document.getElementById('uploadDropZone').classList.remove('drag-over'); const f=e.dataTransfer.files[0]; if(f) handleUploadFile(f); });
+document.getElementById('uploadModalInput').addEventListener('change', e => { const f=e.target.files[0]; if(f) handleUploadFile(f); });
+document.getElementById('uploadResetBtn').addEventListener('click', resetUpload);
+
+function resetUpload() {
+  uploadRawRows=[]; uploadHeaders=[]; uploadColTypes={}; uploadColMapping={}; uploadFileName='';
+  document.getElementById('dropZoneIcon').textContent='📄';
+  document.getElementById('dropZoneTitle').textContent='Drag & drop any data file here';
+  document.getElementById('uploadDropZone').style.cssText='';
+  document.getElementById('uploadProgressWrap').classList.remove('visible');
+  document.getElementById('uploadError').classList.remove('visible');
+  document.getElementById('uploadStats').classList.remove('visible');
+  document.getElementById('uploadLoadBtn').classList.remove('ready');
+  document.getElementById('uploadModalInput').value='';
+}
+
+function setUploadProgress(pct, label) {
+  document.getElementById('uploadProgressWrap').classList.add('visible');
+  document.getElementById('uploadProgressFill').style.width=pct+'%';
+  document.getElementById('uploadProgressLabel').textContent=label;
+  document.getElementById('uploadProgressPct').textContent=pct+'%';
+}
+
+function showUploadError(title, detail) {
+  const el=document.getElementById('uploadError');
+  el.innerHTML=`<strong>${title}</strong>${detail}`;
+  el.classList.add('visible');
+  document.getElementById('uploadStats').classList.remove('visible');
+  document.getElementById('uploadLoadBtn').classList.remove('ready');
+}
+
+function handleUploadFile(file) {
+  resetUpload();
+  uploadFileName = file.name;
+  document.getElementById('uploadModalTitleText').textContent = file.name;
+  document.getElementById('dropZoneIcon').textContent = '⏳';
+  document.getElementById('dropZoneTitle').textContent = `"${file.name}" — parsing…`;
+  setUploadProgress(20,'Reading file…');
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+  if (['csv','tsv','txt'].includes(ext)) {
+    reader.onload = e => { setUploadProgress(60,'Parsing…'); try { processUploadRows(parseCSV(e.target.result, ext==='tsv')); } catch(err) { showUploadError('Parse Error', ' — '+err.message); } };
+    reader.readAsText(file);
+  } else { showUploadError('Unsupported type', ' — use CSV, TSV, or TXT.'); }
+}
+
+function parseCSV(text, isTSV=false) {
+  const sep = isTSV?'\t':',';
+  const lines = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n').filter(l=>l.trim());
+  if (lines.length<2) throw new Error('File appears empty.');
+  const hdrs = lines[0].split(sep).map(h=>h.trim().replace(/^"|"$/g,''));
+  const rows = lines.slice(1).filter(l=>l.trim()).map(line => {
+    const vals = line.split(sep).map(v=>v.trim().replace(/^"|"$/g,''));
+    const row = {}; hdrs.forEach((h,i) => row[h]=vals[i]||''); return row;
+  });
+  return { headers:hdrs, rows };
+}
+
+function classifyCol(col, rows) {
+  const sample = rows.slice(0,40).map(r=>String(r[col]||'').trim()).filter(Boolean);
+  if (!sample.length) return 'text';
+  const dateRe = /^\d{1,4}[\-\/\.]\d{1,2}[\-\/\.]\d{2,4}$|^\d{4}-\d{2}/;
+  if (sample.filter(v=>dateRe.test(v)||!isNaN(Date.parse(v))).length>sample.length*0.6) return 'date';
+  const nums = sample.map(v=>parseFloat(v.replace(/[£$€,\s%]/g,''))).filter(v=>!isNaN(v));
+  if (nums.length>sample.length*0.7) return 'numeric';
+  return 'text';
+}
+
+function autoMapCols(hdrs) {
+  const mapping={}, used=new Set();
+  for (const f of ANNA_FIELDS) {
+    const aliases = FIELD_ALIASES[f.key]||[];
+    for (const h of hdrs) {
+      const norm = h.toLowerCase().replace(/[\s\-_\.%£$\(\)]/g,'');
+      if (!used.has(h) && aliases.some(a=>norm===a.replace(/[\s\-_\.%£$\(\)]/g,''))) {
+        mapping[f.key]=h; used.add(h); break;
+      }
+    }
+  }
+  return mapping;
+}
+
+function processUploadRows({headers:hdrs, rows}) {
+  if (!hdrs.length) { showUploadError('Empty file','— no headers found.'); return; }
+  if (!rows.length)  { showUploadError('No data','— file only has a header.'); return; }
+  uploadRawRows=rows; uploadHeaders=hdrs;
+  hdrs.forEach(h => uploadColTypes[h]=classifyCol(h,rows));
+  uploadColMapping = autoMapCols(hdrs);
+  setUploadProgress(100,'Done');
+  buildUploadStats();
+  document.getElementById('uploadStats').classList.add('visible');
+  document.getElementById('uploadLoadBtn').classList.add('ready');
+  document.getElementById('dropZoneTitle').textContent=`"${uploadFileName}" ready`;
+  setTimeout(()=>document.getElementById('uploadProgressWrap').classList.remove('visible'),600);
+}
+
+function buildUploadStats() {
+  const n=uploadRawRows.length;
+  document.getElementById('statsFileName').textContent=uploadFileName;
+  document.getElementById('statsFileIcon').textContent='📋';
+  document.getElementById('statsBadge').textContent=`${Object.values(uploadColMapping).length} fields mapped`;
+  document.getElementById('statsKpiRow').innerHTML=
+    `<div class="upload-kpi"><div class="upload-kpi-label">Rows</div><div class="upload-kpi-value">${n.toLocaleString()}</div></div>`+
+    `<div class="upload-kpi"><div class="upload-kpi-label">Columns</div><div class="upload-kpi-value">${uploadHeaders.length}</div></div>`+
+    `<div class="upload-kpi"><div class="upload-kpi-label">Mapped</div><div class="upload-kpi-value">${Object.values(uploadColMapping).length}</div></div>`;
+  document.getElementById('statsColCount').textContent=`(${uploadHeaders.length})`;
+  const revMap={}; Object.entries(uploadColMapping).forEach(([k,v])=>revMap[v]=k);
+  document.getElementById('statsColsGrid').innerHTML=uploadHeaders.map(h=>{
+    const t=uploadColTypes[h],cls=revMap[h]?'mapped':t==='numeric'?'numeric':t==='date'?'date':'';
+    return `<span class="upload-col-chip ${cls}"><span class="upload-col-chip-dot"></span>${h}</span>`;
+  }).join('');
+  document.getElementById('statsPreviewCount').textContent=`First ${Math.min(5,n)} of ${n}`;
+  document.getElementById('previewThead').innerHTML=`<tr>${uploadHeaders.map(h=>`<th>${h}</th>`).join('')}</tr>`;
+  document.getElementById('previewTbody').innerHTML=uploadRawRows.slice(0,5).map(r=>`<tr>${uploadHeaders.map(h=>`<td>${String(r[h]||'').slice(0,28)}</td>`).join('')}</tr>`).join('');
+  document.getElementById('mappingGrid').innerHTML=ANNA_FIELDS.map(f=>{
+    const cur=uploadColMapping[f.key]||'';
+    const opts=['— not mapped —',...uploadHeaders].map(h=>`<option value="${h==='— not mapped —'?'':h}"${(h==='— not mapped —'?'':h)===cur?' selected':''}>${h}</option>`).join('');
+    return `<div class="upload-mapping-row"><div class="upload-mapping-label">${f.label}</div><select class="upload-mapping-select ${cur?'matched':''}" data-field="${f.key}">${opts}</select></div>`;
+  }).join('');
+  document.querySelectorAll('#mappingGrid select').forEach(sel=>{
+    sel.addEventListener('change',()=>{ const k=sel.dataset.field,v=sel.value; if(v) uploadColMapping[k]=v; else delete uploadColMapping[k]; sel.classList.toggle('matched',!!v); });
+  });
+}
+
+document.getElementById('uploadLoadBtn').addEventListener('click', () => {
+  if (!uploadRawRows.length) return;
+  const mapped = uploadRawRows.map(r=>{
+    const g=key=>{const c=uploadColMapping[key];return c?r[c]:undefined;};
+    const dateRaw=g('date');
+    const date=dateRaw?new Date(dateRaw):new Date();
+    let waste_kg=parseFloat(String(g('waste_kg')||'').replace(/[£$€,%\s]/g,''));
+    if (isNaN(waste_kg)){const fn=uploadHeaders.find(h=>uploadColTypes[h]==='numeric');waste_kg=fn?parseFloat(String(r[fn]).replace(/[£$€,%\s]/g,''))||0:0;}
+    waste_kg=Math.max(0,waste_kg||0);
+    const cost=parseFloat(String(g('cost')||'').replace(/[£$€,%\s]/g,''))||waste_kg*4.20;
+    const valorisation=parseFloat(String(g('valorisation')||'').replace(/[£$€,%\s]/g,''))||0;
+    return {date,waste_kg,station:g('station')||'General',disposal:g('disposal')||'General Waste',reason:g('reason')||'UNKNOWN',waste_type:g('waste_type')||'',contamination:parseFloat(g('contamination'))||2.5,moisture:parseFloat(g('moisture'))||75,cost:Math.round(cost*100)/100,valorisation:Math.round(valorisation*100)/100,carbon_co2e:Math.round((waste_kg*0.44/1000)*1000)/1000,grade:'Standard',net_cost:Math.round((cost-valorisation)*100)/100};
+  }).filter(r=>r.waste_kg>0);
+  if (!mapped.length) { Toast.error('No Data','Could not extract any records. Try re-mapping columns.'); return; }
+  mapped.sort((a,b)=>a.date-b.date);
+  state.data = mapped;
+  const pill=document.getElementById('dataSourcePill');
+  pill.className='data-source-pill csv';
+  document.getElementById('dataSourceLabel').textContent=uploadFileName.length>20?uploadFileName.slice(0,18)+'…':uploadFileName;
+  Toast.success('File Loaded',`${mapped.length} records imported into ANNĀ.`);
+  closeUploadModal();
+  navigate(state.currentPage||'dashboard');
+});
+
+document.getElementById('btnDownloadSample').addEventListener('click', () => {
+  const csv='Date,Waste_KG,Station,Disposal_Method,Waste_Reason_Code,Waste_Type,Cost_£,Valorisation_£,Contamination_PCT,Moisture_PCT\n01/03/2026,142.5,Line A (Slicing),AD,OVERPRODUCTION,Peel/Trim,598.50,6.41,1.2,72\n02/03/2026,98.3,Line B (Packaging),Recycling,QUALITY_REJECTION,Offcut,412.86,1.47,3.1,68\n03/03/2026,201.0,Line C (Cooking),Compost,CHANGEOVER_LOSS,Process Loss,844.20,5.03,2.8,80';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='ANNA_sample_data.csv';a.click();
+});
+
+/* ── INIT ──────────────────────────────────────────────────────────── */
+function init() {
+  // Set date in header
+  document.getElementById('dashDate').textContent = new Date().toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  
+  // Initial notifications
+  setTimeout(() => {
+    addNotif({type:'critical',icon:'🔴',title:'Line A Waste Spike',text:'340 kg in last 24h — 42% above weekly average. Immediate review recommended.'});
+    addNotif({type:'warning',icon:'🟡',title:'Contamination Rising — Line C',text:'4.2% contamination — approaching AD threshold limit of 5%.'});
+    addNotif({type:'info',icon:'📅',title:'Monthly Report Due',text:'ESG report due in 3 days. Data ready for review.'});
+    addNotif({type:'success',icon:'✅',title:'Valorisation Target Met',text:'AD route target achieved this week: 1,200 kg, £54 recovered.'});
+    addNotif({type:'info',icon:'📂',title:'ANNĀ Ready',text:'Platform loaded with 90 days of demo data. Upload your own CSV to begin analysis.'});
+  }, 500);
+
+  // Render initial page
+  renderDashboard();
+
+  // Rotate AI insight
+  const insights = [
+    'Line A shows 23% higher waste on Mondays — likely linked to changeover. Recommend pre-shift waste reduction protocol.',
+    'Contamination on Line C trending upward (Jan: 2.1% → Mar: 4.2%). AD eligibility at risk in 3–4 weeks.',
+    'Switching 420 kg/week from Landfill to AD would recover £189/week additional revenue.',
+    'Carbon emissions down 3.4% month-on-month — on track for 2026 net zero targets.',
+    'OVERPRODUCTION accounts for 43% of all waste — scheduling optimisation could save £840/month.',
+  ];
+  let insightIdx = 0;
+  setInterval(() => {
+    insightIdx = (insightIdx+1) % insights.length;
+    const el = document.getElementById('aiInsightText');
+    if (el) { el.style.opacity='0'; setTimeout(()=>{el.textContent=insights[insightIdx];el.style.opacity='1';el.style.transition='opacity 0.5s';},300); }
+  }, 8000);
+}
+
+/* ── SIGN OUT ──────────────────────────────────────────────────────── */
+// FONCTION SIGN OUT
+   function doSignOut() {
+    // C'est cette ligne qui déclenche l'affichage de ton image
+    if (confirm('Sign out of ANNĀ?')) {
+        // Si l'utilisateur clique sur OK :
+        window.location.href = "/logout"; 
+    }
+    // Si l'utilisateur clique sur Annuler, la fonction s'arrête ici.
+}
+
+init();
+</script>
+</body>
+</html>
